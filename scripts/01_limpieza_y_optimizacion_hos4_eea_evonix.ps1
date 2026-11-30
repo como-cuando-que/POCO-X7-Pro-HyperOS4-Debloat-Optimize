@@ -256,11 +256,43 @@ if [ "$ONLY_ART" = "0" ]; then
     pm disable-user --user 0 "$p" 2>&1
   done
 
-  echo "=== 6. AJUSTES PERSISTENTES DE SISTEMA Y 5G (KERNEL Y RAM/ZRAM 100% STOCK) ==="
+  echo "=== 6. AJUSTES PERSISTENTES DE SISTEMA, 5G Y BLOQUEO PAI (KERNEL Y RAM/ZRAM 100% STOCK) ==="
   setprop persist.traced.enable 0
   stop traced 2>/dev/null || true
   stop traced_probes 2>/dev/null || true
   settings put system power_center_5g_save_mode 0
+
+  # Bloqueo persistente de Play Auto Installs (PAI): quita update v1001 en /data/app si Play Store lo bajo
+  # e instala un guardian ligero en /data/adb/service.d/ (cero montajes en /proc/mounts, reversible con script 02)
+  PAI_PKG="android.autoinstalls.config.Xiaomi.model"
+  settings put secure pai_selection_page_complete 1
+  pm uninstall-system-updates "$PAI_PKG" >/dev/null 2>&1 || true
+  pm uninstall --user 0 "$PAI_PKG" >/dev/null 2>&1 || true
+  rm -f /data/miui/pai/pre_install.appsflyer 2>/dev/null || true
+
+  mkdir -p /data/adb/service.d
+  cat << PAIEOF > /data/adb/service.d/block_pai_hos4.sh
+#!/system/bin/sh
+# Evita que Google Play Store reactive Play Auto Installs (PAI) tras iniciar sesion.
+# Cero montajes extra en /proc/mounts (compatible con SUSFS; reversible via script 02).
+PAI_PKG="android.autoinstalls.config.Xiaomi.model"
+i=0
+while [ "\$(getprop sys.boot_completed)" != "1" ] && [ "\$i" -lt 60 ]; do
+  sleep 2
+  i=\$((i + 1))
+done
+sleep 5
+settings put secure pai_selection_page_complete 1 >/dev/null 2>&1 || true
+if pm path "\$PAI_PKG" >/dev/null 2>&1; then
+  pm uninstall-system-updates "\$PAI_PKG" >/dev/null 2>&1 || true
+  pm uninstall --user 0 "\$PAI_PKG" >/dev/null 2>&1 || true
+fi
+rm -f /data/miui/pai/pre_install.appsflyer 2>/dev/null || true
+exit 0
+PAIEOF
+  chmod 0755 /data/adb/service.d/block_pai_hos4.sh
+  chown root:root /data/adb/service.d/block_pai_hos4.sh 2>/dev/null || true
+  echo "  OK: PAI limpiado y guardian /data/adb/service.d/block_pai_hos4.sh activo."
 fi
 
 if [ "$DO_ART" = "1" ]; then

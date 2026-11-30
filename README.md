@@ -419,6 +419,7 @@ Script CLI subyacente: **[01_limpieza_y_optimizacion_hos4_eea_evonix.ps1](script
 |---|---|---|
 | `setprop persist.traced.enable 0` + `stop traced` + `stop traced_probes` | `0` (`stopped`) | Desactiva el daemon de trazado de rendimiento **Perfetto** (`traced` y `traced_probes`), que solo sirve para perfiles de desarrolladores y consume memoria/CPU en segundo plano de forma innecesaria. |
 | `settings put system power_center_5g_save_mode 0` | `0` | Desactiva el modo de ahorro agresivo de 5G de HyperOS para evitar que baje innecesariamente de 5G a 4G cuando hay cobertura. |
+| Guardián PAI (`/data/adb/service.d/block_pai_hos4.sh`) + `pai_selection_page_complete = 1` | Activo | Retira cualquier actualización de **Play Auto Installs** (`android.autoinstalls.config.Xiaomi.model`) que Google Play Store intente reactivar en `/data/app/` al iniciar sesión, sin añadir montajes en `/proc/mounts` (100 % compatible con SUSFS y reversible con el script `02`). |
 | `cmd package compile -m speed -f <paquete>` | `speed` | Compila por adelantado (**AOT**) todo el código DEX de la app a código nativo `arm64`. Reduce la carga de CPU, evita compilación JIT al vuelo y mejora la fluidez de aperturas y animaciones. |
 
 ### 3.2. Cobertura verificada de compilación ART `speed` (post-módulos y apps)
@@ -486,7 +487,7 @@ Según el tipo de paquete eliminado, usa el método correspondiente *(no necesit
 
 ### 5.2. Revertir ajustes, módulos y compilación ART
 
-* **Revertir ajustes de sistema y 5G (sección `3`: `traced` y ahorro 5G):** ejecutar **[02_revertir_optimizaciones_hos4_eea.ps1](scripts/02_revertir_optimizaciones_hos4_eea.ps1)** y reiniciar *(este script no revierte las revocaciones de privacidad ni el bloqueo OTA de la sección `1.1`)*.
+* **Revertir ajustes de sistema, 5G y bloqueo PAI (sección `3`: `traced`, ahorro 5G y `/data/adb/service.d/block_pai_hos4.sh`):** ejecutar **[02_revertir_optimizaciones_hos4_eea.ps1](scripts/02_revertir_optimizaciones_hos4_eea.ps1)** y reiniciar *(este script no revierte las revocaciones de privacidad ni el bloqueo OTA de la sección `1.1`)*.
 * **Desactivar o quitar cualquier módulo KSU:** desde **KernelSU Next → Módulos** y reiniciar.
 * **Restablecer compilación ART de una app (vuelve al perfil estándar de Android):**
   ```powershell

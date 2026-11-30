@@ -24,7 +24,7 @@ if ($LASTEXITCODE -ne 0 -or $rootCheck -notmatch "uid=0\(") {
     exit 1
 }
 
-Write-Host "=== Revirtiendo ajustes de sistema y 5G (traced y ahorro 5G) a valores stock ===" -ForegroundColor Yellow
+Write-Host "=== Revirtiendo ajustes de sistema, 5G y bloqueo PAI a valores stock ===" -ForegroundColor Yellow
 
 $remoteScript = @'
 su -c '
@@ -32,8 +32,9 @@ setprop persist.traced.enable 1
 start traced 2>/dev/null || true
 start traced_probes 2>/dev/null || true
 settings delete system power_center_5g_save_mode
+rm -f /data/adb/service.d/block_pai_hos4.sh 2>/dev/null || true
 
-echo "Ajustes de sistema y 5G (traced y ahorro 5G) restaurados a stock."
+echo "Ajustes de sistema, 5G y guardian PAI restaurados a stock."
 '
 '@
 

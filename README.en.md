@@ -419,6 +419,7 @@ Underlying CLI script: **[01_limpieza_y_optimizacion_hos4_eea_evonix.ps1](script
 |---|---|---|
 | `setprop persist.traced.enable 0` + `stop traced` + `stop traced_probes` | `0` (`stopped`) | Disables the **Perfetto** performance tracing daemon (`traced` and `traced_probes`), used only for developer profiling and consuming background RAM/CPU unnecessarily. |
 | `settings put system power_center_5g_save_mode 0` | `0` | Disables HyperOS's aggressive 5G battery saver to prevent unnecessary downgrades from 5G to 4G when coverage is available. |
+| PAI Guard (`/data/adb/service.d/block_pai_hos4.sh`) + `pai_selection_page_complete = 1` | Active | Removes any **Play Auto Installs** (`android.autoinstalls.config.Xiaomi.model`) update that Google Play Store tries to re-enable in `/data/app/` on sign-in, adding zero `/proc/mounts` entries (100 % SUSFS-friendly and reverted by script `02`). |
 | `cmd package compile -m speed -f <package>` | `speed` | Ahead-of-time (**AOT**) compiles all app DEX code into native `arm64` machine code. Reduces CPU load, avoids on-the-fly JIT compilation, and improves app launch and animation smoothness. |
 
 ### 3.2. Verified ART `speed` Compilation Coverage (Post-Modules & Apps)
@@ -486,7 +487,7 @@ Depending on the package type removed, use the matching method *(no ROM reflash 
 
 ### 5.2. Revert Tweaks, Modules & ART Compilation
 
-* **Revert system & 5G tweaks (Section `3`: `traced` and 5G saver):** run **[02_revertir_optimizaciones_hos4_eea.ps1](scripts/02_revertir_optimizaciones_hos4_eea.ps1)** and reboot *(this script does not revert the privacy revocations or OTA blocking from Section `1.1`)*.
+* **Revert system, 5G & PAI guard tweaks (Section `3`: `traced`, 5G saver, and `/data/adb/service.d/block_pai_hos4.sh`):** run **[02_revertir_optimizaciones_hos4_eea.ps1](scripts/02_revertir_optimizaciones_hos4_eea.ps1)** and reboot *(this script does not revert the privacy revocations or OTA blocking from Section `1.1`)*.
 * **Disable or remove any KSU module:** from **KernelSU Next → Modules** and reboot.
 * **Reset ART compilation for an app (returns to standard Android profile):**
   ```powershell

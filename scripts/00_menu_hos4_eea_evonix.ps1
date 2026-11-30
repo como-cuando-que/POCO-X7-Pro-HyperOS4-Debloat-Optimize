@@ -207,6 +207,7 @@ echo "Kernel       : $(uname -r)"
 echo "SELinux      : $(getenforce 2>/dev/null || echo desconocido) | VBoot=$(getprop ro.boot.verifiedbootstate) | Lock=$(getprop ro.boot.flash.locked)"
 echo "traced       : persist.traced.enable=$(getprop persist.traced.enable) | servicio=$(getprop init.svc.traced)"
 echo "Ahorro 5G    : power_center_5g_save_mode=$(settings get system power_center_5g_save_mode)"
+echo "Bloqueo PAI  : $(if [ -x /data/adb/service.d/block_pai_hos4.sh ]; then echo ACTIVO; else echo NO; fi) | PAI_installed=$(if pm path android.autoinstalls.config.Xiaomi.model >/dev/null 2>&1; then echo SI; else echo NO; fi)"
 echo "I/O y Red    : io=$(cat /sys/block/sda/queue/scheduler 2>/dev/null) | tcp=$(cat /proc/sys/net/ipv4/tcp_congestion_control 2>/dev/null)"
 echo "Rol HOME     : $(cmd role get-role-holders --user 0 android.app.role.HOME 2>/dev/null) (prop=$(getprop ro.miui.product.home))"
 echo "Rol DIALER   : $(cmd role get-role-holders --user 0 android.app.role.DIALER 2>/dev/null)"
@@ -422,7 +423,7 @@ while ($true) {
     Write-Host ""
     Write-Host " [RESTAURACION, REVERSION Y DIAGNOSTICO]" -ForegroundColor Green
     Write-Host "  7) Restaurar apps desinstaladas / servicios MTK / restablecer ART"
-    Write-Host "  8) Revertir ajustes de sistema y 5G (traced y ahorro 5G) a stock"
+    Write-Host "  8) Revertir ajustes de sistema, 5G y bloqueo PAI (traced, 5G y service.d) a stock"
     Write-Host "  9) Ver estado actual del dispositivo (ROM, kernel, modulos, roles, MTK)"
     Write-Host "  D) Seleccionar dispositivo ADB (si hay mas de uno conectado)"
     Write-Host "  R) Actualizar estado de conexion ADB / Root"
@@ -500,7 +501,8 @@ while ($true) {
         }
         "8" {
             Write-Host ""
-            Write-Host "Esta opcion restaurara persist.traced.enable=1 y eliminara power_center_5g_save_mode." -ForegroundColor Yellow
+            Write-Host "Esta opcion restaurara persist.traced.enable=1, eliminara power_center_5g_save_mode" -ForegroundColor Yellow
+            Write-Host "y retirara el guardian de bloqueo PAI (/data/adb/service.d/block_pai_hos4.sh)." -ForegroundColor Yellow
             if (Confirm-Action "Deseas revertir estos ajustes a valores stock? (S/N)") {
                 Invoke-Script02
             } else {
