@@ -48,6 +48,11 @@ Follow this exact order starting from a clean install of **HyperOS 4 EEA (`OS4.0
 8. **Install your personal apps and compile ART `speed` at the end:**
    * Once your final setup is installed, run **option `5`** in **[Iniciar_Menu.bat](Iniciar_Menu.bat)** *(or `.\scripts\01_limpieza_y_optimizacion_hos4_eea_evonix.ps1 -OnlyArtCompile -CompileUserApps`)* to compile all core + user apps to **ART `speed`** without uninstalling anything again.
 
+> [!TIP]
+> **Which system apps to update in GetApps (and which NOT to update if using KSU UI mods)?**
+> * **Safe & recommended to update:** **Xiaomi Service Framework** (`com.xiaomi.xmsf` — `Mi Push` notification engine), **System service plugin** (`com.miui.securityadd` — Game Turbo, sidebar & floating windows; *not* replaced by `Modded Security Center`), and unmodded kept utilities (**Gallery**, **Gallery Editor**, **Calculator**, **Clock**, **Screen Recorder**, **Voice Recorder**, **Xiaomi Calendar**, **File Manager**, **Themes**). *(Afterwards, if you don't use GetApps daily, you can remove it via `adb shell pm uninstall --user 0 com.xiaomi.mipicks`.)*
+> * **Do NOT update if using the KSU UI mods (Section `2`):** **Security** (`com.miui.securitycenter` — overrides `Modded Security Center`), **System UI Plugin** (`miui.systemui.plugin` — overrides `FreeStyle Control Centre Mod`), **System / POCO Launcher** (`com.miui.home` / `com.mi.android.globallauncher` — overrides `HyperOS 4 Launcher Mod`), and **Package Installer** (`com.google.android.packageinstaller` / `com.miui.global.packageinstaller` — overrides `NewUI Package Installer V3`). If updated by mistake, revert to the module's APK via `adb shell pm uninstall-system-updates <package>`.
+
 ---
 
 ## Repository Structure
