@@ -243,11 +243,12 @@ if [ "$ONLY_ART" = "0" ]; then
   fi
 
   if [ "$DO_EXTRA_HOS4" = "1" ]; then
-    echo "=== 4. PAQUETES ESPECIFICOS DE HYPEROS 4 EEA / ANDROID 17 (7 sistema) ==="
+    echo "=== 4. PAQUETES ESPECIFICOS DE HYPEROS 4 EEA / ANDROID 17 (9 sistema) ==="
     run_sys "HOS4_EEA_EXTRA" \
       com.google.android.federatedcompute com.google.android.ondevicepersonalization.services \
       com.google.android.aicore com.google.android.apps.setupwizard.searchselector \
-      com.mediatek.ygps com.xiaomi.cameratools com.google.android.calendar
+      com.mediatek.ygps com.xiaomi.cameratools com.google.android.calendar \
+      com.google.android.as com.google.android.as.oss
   fi
 
   echo "=== 5. DESHABILITANDO 2 SERVICIOS MTK DE VOZ ==="

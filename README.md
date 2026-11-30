@@ -42,7 +42,7 @@ Sigue este orden exacto desde una instalación limpia de **HyperOS 4 EEA (`OS4.0
    * Abrir **KernelSU Next → Superusuario**, buscar **`Shell`** (`com.android.shell`, UID `2000`) y activar su permiso de superusuario *(sin esto, los scripts vía `adb shell su -c ...` no podrán ejecutarse)*.
 6. **Ejecutar la limpieza profunda inicial (sin compilar ART todavía) y reiniciar:**
    * Abre **[Iniciar_Menu.bat](Iniciar_Menu.bat)** y elige la **opción `1`** *(o ejecuta `.\scripts\01_limpieza_y_optimizacion_hos4_eea_evonix.ps1 -SkipArtCompile`)* **antes** de instalar tus apps personales.
-   * Esto limpia `125` paquetes (`30` en `/cust` y `/product/data-app/` + `88` sistema base + `7` específicos HOS 4 EEA; el menú te preguntará aparte con confirmación si deseas conservar o eliminar **GetApps** `com.xiaomi.mipicks` según si lo usas primero para actualizar apps del sistema como `XMSF`), deshabilita los `2` servicios MTK de voz y aplica `traced = 0` + `power_center_5g_save_mode = 0` *(sin tocar kernel, multitarea ni las apps de telefonía de Google)*. **Reinicia el equipo** al finalizar.
+   * Esto limpia `127` paquetes (`30` en `/cust` y `/product/data-app/` + `88` sistema base + `9` específicos HOS 4 EEA; el menú te preguntará aparte con confirmación si deseas conservar o eliminar **GetApps** `com.xiaomi.mipicks` según si lo usas primero para actualizar apps del sistema como `XMSF`), deshabilita los `2` servicios MTK de voz y aplica `traced = 0` + `power_center_5g_save_mode = 0` *(sin tocar kernel, multitarea ni las apps de telefonía de Google)*. **Reinicia el equipo** al finalizar.
 7. ***(Opcional)* Configurar KernelSU Next e instalar los módulos y mods que desees (módulos base, telefonía nativa Xiaomi, módulos propios de HyperOS 4 y/o mods de interfaz):**
    * Sigue el procedimiento completo paso a paso en la **[sección `2`](#2-stack-de-13-módulos-kernelsu-next-verificados-en-hyperos-4-eea-opcional)** *(y su guía de instalación en la **[sección `2.1`](#21-guía-rápida-para-instalar-módulos-y-mods-en-kernelsu-next-opcional)**)*. Allí tienes el orden exacto y todos los enlaces para desactivar **«Desmontar módulos por defecto»**, instalar **Hybrid Mount** *(obligatorio para cualquier módulo con carpeta `system/`)*, añadir los módulos base (`Zygisk Next`, `SUSFS`, `HMA-OSS`), instalar opcionalmente los 4 módulos propios de **[POCO-X7-Pro-HyperOS4-KSU-Modules](https://github.com/como-cuando-que/POCO-X7-Pro-HyperOS4-KSU-Modules)** (`Xiaomi_Dialer_InCallUI_Messages_HOS4_EEA_v1.1-HOS4.zip`, `HyperOS4_Flagship_Visual_Unlock_rodin_v1.1.zip`, `HyperOS4_90Hz_Unlock_rodin_v1.0.zip` y `HyperOS4_5_Notif_Icons_rodin_v1.0.zip`), e instalar `DisableApkVerification` junto con los mods de interfaz compatibles con Android 17 *(incluida la **opción `4`** del menú para el fix de `HyperOS 4 Launcher Mod` en POCO)*.
 8. **Instalar tus apps personales y compilar ART `speed` al final:**
@@ -59,7 +59,7 @@ POCO-X7-Pro-HyperOS4-Debloat-Optimize/
 ├── Iniciar_Menu.bat                                      # Doble clic en Windows: abre el menú interactivo (sin errores de ExecutionPolicy)
 └── scripts/
     ├── 00_menu_hos4_eea_evonix.ps1                       # Menú interactivo visual en consola (opciones 1–9, D, R y ENTER para volver)
-    ├── 01_limpieza_y_optimizacion_hos4_eea_evonix.ps1    # Limpieza (125 pkgs + GetApps opcional) + Fix Launcher POCO + ajustes + ART speed
+    ├── 01_limpieza_y_optimizacion_hos4_eea_evonix.ps1    # Limpieza (127 pkgs + GetApps opcional) + Fix Launcher POCO + ajustes + ART speed
     └── 02_revertir_optimizaciones_hos4_eea.ps1           # Revierte los ajustes de sistema y 5G (sección 3) a valores stock
 ```
 
@@ -71,7 +71,7 @@ POCO-X7-Pro-HyperOS4-Debloat-Optimize/
 
 ---
 
-## 1. Limpieza profunda de apps (`125` base + `1` GetApps opcional = hasta `126` eliminadas por script + `2` deshabilitadas)
+## 1. Limpieza profunda de apps (`127` base + `1` GetApps opcional = hasta `128` eliminadas por script + `2` deshabilitadas)
 
 **Forma recomendada (menú interactivo):** haz doble clic en **[Iniciar_Menu.bat](Iniciar_Menu.bat)** *(o ejecuta `.\scripts\00_menu_hos4_eea_evonix.ps1` en PowerShell)*. Muestra el estado en vivo de ADB y Root, ordena las opciones siguiendo el flujo paso a paso, pide confirmación en operaciones destructivas *(incluida una pregunta dedicada para conservar o eliminar **GetApps**)* y vuelve automáticamente al menú principal al presionar `ENTER`.
 
@@ -90,7 +90,7 @@ Script CLI subyacente: **[01_limpieza_y_optimizacion_hos4_eea_evonix.ps1](script
 .\scripts\00_menu_hos4_eea_evonix.ps1
 
 # Uso directo por línea de comandos (avanzado, en orden cronológico):
-# 1. Paso 6 — Limpieza inicial (125 apps + ajustes, conserva GetApps) SIN compilar ART todavía:
+# 1. Paso 6 — Limpieza inicial (127 apps + ajustes, conserva GetApps) SIN compilar ART todavía:
 .\scripts\01_limpieza_y_optimizacion_hos4_eea_evonix.ps1 -SkipArtCompile
 
 # 1B. Igual que arriba, eliminando también GetApps (com.xiaomi.mipicks):
@@ -104,7 +104,7 @@ Script CLI subyacente: **[01_limpieza_y_optimizacion_hos4_eea_evonix.ps1](script
 
 # Otros parámetros opcionales disponibles (combinables entre sí):
 #   -RemoveGetApps            Elimina también GetApps (com.xiaomi.mipicks); por defecto se conserva
-#   -SkipExtraHos4            Omite los 7 paquetes adicionales de HOS4 EEA (conserva AICore, Google Calendar, etc.)
+#   -SkipExtraHos4            Omite los 9 paquetes adicionales de HOS4 EEA (conserva AICore, Android System Intelligence, Google Calendar, etc.)
 #   -SkipArtCompile           Omite la compilación ART speed de las apps core de sistema/interfaz
 #   -CompileUserApps          Compila también a ART speed todas las apps de usuario instaladas (-3)
 #   -OnlyArtCompile           Omite limpieza y ajustes; ejecuta únicamente la compilación ART speed
@@ -174,7 +174,7 @@ Script CLI subyacente: **[01_limpieza_y_optimizacion_hos4_eea_evonix.ps1](script
 
 ---
 
-### 1.3. Paquetes de sistema retirados por script (`95` base + `1` GetApps opcional = hasta `96`) y servicios MTK deshabilitados (`2`)
+### 1.3. Paquetes de sistema retirados por script (`97` base + `1` GetApps opcional = hasta `98`) y servicios MTK deshabilitados (`2`)
 
 #### Anuncios, telemetría, auto-instaladores y tests de fábrica (`17`)
 | Nombre de la app / servicio | Nombre de paquete | Qué hace |
@@ -293,7 +293,7 @@ Script CLI subyacente: **[01_limpieza_y_optimizacion_hos4_eea_evonix.ps1](script
 | Google TV | `com.google.android.videos` | Alquiler/streaming Google TV |
 | Android Auto | `com.google.android.projection.gearhead` | Proyección en pantallas de automóvil |
 
-#### Específicos de HyperOS 4 EEA / Android 17 (`7` — *omitibles con `-SkipExtraHos4`*)
+#### Específicos de HyperOS 4 EEA / Android 17 (`9` — *omitibles con `-SkipExtraHos4`*)
 | Nombre de la app / servicio | Nombre de paquete | Qué hace |
 |---|---|---|
 | Federated Compute | `com.google.android.federatedcompute` | Entrenamiento ML federado de Google en segundo plano |
@@ -303,6 +303,8 @@ Script CLI subyacente: **[01_limpieza_y_optimizacion_hos4_eea_evonix.ps1](script
 | YGPS MediaTek | `com.mediatek.ygps` | Herramienta de pruebas de satélites GPS de ingeniería MediaTek |
 | CameraTools Beta | `com.xiaomi.cameratools` | Volcador de logs de depuración de cámara (`DumpLogProvider`; **no** afecta la Cámara nativa) |
 | Google Calendar | `com.google.android.calendar` | App duplicada *(se conserva **Calendario Xiaomi** `com.xiaomi.calendar` y el proveedor base del sistema)* |
+| Android System Intelligence | `com.google.android.as` | Subtítulos instantáneos (*Live Caption*), respuestas inteligentes en notificaciones y predicción de apps *(consumía ~215 MB RAM residente; no afecta Gboard, Autocompletar ni `com.google.android.tts`)* |
+| Private Compute Services | `com.google.android.as.oss` | Puente de red/modelos en segundo plano para `com.google.android.as` |
 
 #### Reemplazo opcional de Google Teléfono / Mensajes / Contactos (automático al instalar el módulo KSU de telefonía Xiaomi)
 *(**NO forma parte del script de limpieza.** Si deseas tener las apps de telefonía nativas de Xiaomi en HyperOS 4 EEA, instala el módulo `Xiaomi_Dialer_InCallUI_Messages_HOS4_EEA.zip` `v1.1-HOS4` — paso `7` / sección `2`: tras verificar al reiniciar que las 3 apps de Xiaomi cargaron bien, el propio módulo elimina automáticamente los `4` paquetes de Google/overlay, asigna los roles `DIALER`/`SMS` y los restaura automáticamente si lo desinstalas.)*

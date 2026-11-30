@@ -406,12 +406,12 @@ while ($true) {
 
     Write-Host ""
     Write-Host " [PASO 1: LIMPIEZA INICIAL - HYPEROS 4 EEA]" -ForegroundColor Yellow
-    Write-Host "  1) Limpieza completa (125 apps + GetApps opcional) + Ajustes SIN ART"
+    Write-Host "  1) Limpieza completa (127 apps + GetApps opcional) + Ajustes SIN ART"
     Write-Host "     (Recomendado primero, antes de instalar modulos KSU y tus apps)" -ForegroundColor DarkGray
-    Write-Host "  2) Limpieza completa (125 apps + GetApps opcional) + Ajustes + ART core"
+    Write-Host "  2) Limpieza completa (127 apps + GetApps opcional) + Ajustes + ART core"
     Write-Host "     (Si no vas a instalar modulos KSU despues)" -ForegroundColor DarkGray
     Write-Host "  3) Limpieza base sin Bloque 4 HOS4 (118 apps + GetApps opcional) + ART"
-    Write-Host "     (Conserva AICore, Google Calendar, FederatedCompute, YGPS, etc.)" -ForegroundColor DarkGray
+    Write-Host "     (Conserva AICore, Android System Intelligence, Google Calendar, YGPS, etc.)" -ForegroundColor DarkGray
     Write-Host ""
     Write-Host " [PASO 2: POST-MODULOS KSU Y COMPILACION ART SPEED FINAL]" -ForegroundColor Cyan
     Write-Host "  4) Arreglar HyperOS 4 Rust Launcher Mod para POCO (hyperos_rust_launcher_mod)"
@@ -436,9 +436,9 @@ while ($true) {
     switch ($choice.ToUpperInvariant()) {
         "1" {
             Write-Host ""
-            Write-Host "ATENCION: Eliminara 125 apps (incluyendo Chrome, Mi Browser, Gmail, Maps," -ForegroundColor Yellow
-            Write-Host "YouTube, Fotos, Google News, Google Calendar y apps comerciales) y aplicara" -ForegroundColor Yellow
-            Write-Host "los ajustes de sistema/5G dejando ART pendiente para despues de tus modulos." -ForegroundColor Yellow
+            Write-Host "ATENCION: Eliminara 127 apps (incluyendo Chrome, Mi Browser, Gmail, Maps," -ForegroundColor Yellow
+            Write-Host "YouTube, Fotos, Google News, Google Calendar, Android System Intelligence" -ForegroundColor Yellow
+            Write-Host "y apps comerciales) y aplicara los ajustes dejando ART para despues." -ForegroundColor Yellow
             if (Confirm-Action "Deseas ejecutar la limpieza completa SIN compilar ART? (S/N)") {
                 $rmGetApps = Confirm-Action "Deseas eliminar tambien GetApps (com.xiaomi.mipicks)? (S = eliminar / N = conservar para actualizar apps del sistema)"
                 if ($rmGetApps) { Invoke-Script01 -SkipArtCompile -RemoveGetApps } else { Invoke-Script01 -SkipArtCompile }
@@ -449,9 +449,9 @@ while ($true) {
         }
         "2" {
             Write-Host ""
-            Write-Host "ATENCION: Eliminara 125 apps (incluyendo Chrome, Mi Browser, Gmail, Maps," -ForegroundColor Yellow
-            Write-Host "YouTube, Fotos, Google News, Google Calendar y apps comerciales) y compilara" -ForegroundColor Yellow
-            Write-Host "ART speed en las apps core. Telefono/Mensajes Google se conservan por defecto." -ForegroundColor Yellow
+            Write-Host "ATENCION: Eliminara 127 apps (incluyendo Chrome, Mi Browser, Gmail, Maps," -ForegroundColor Yellow
+            Write-Host "YouTube, Fotos, Google News, Google Calendar, Android System Intelligence" -ForegroundColor Yellow
+            Write-Host "y apps comerciales) y compilara ART speed en apps core. Telefono/Mensajes Google se conservan." -ForegroundColor Yellow
             if (Confirm-Action "Deseas ejecutar la limpieza completa + ART core? (S/N)") {
                 $rmGetApps = Confirm-Action "Deseas eliminar tambien GetApps (com.xiaomi.mipicks)? (S = eliminar / N = conservar para actualizar apps del sistema)"
                 if ($rmGetApps) { Invoke-Script01 -RemoveGetApps } else { Invoke-Script01 }
@@ -462,8 +462,8 @@ while ($true) {
         }
         "3" {
             Write-Host ""
-            Write-Host "ATENCION: Eliminara 118 apps (bloques base, omitiendo los 7 paquetes extra" -ForegroundColor Yellow
-            Write-Host "de HOS4 EEA como AICore y Google Calendar) y compilara ART speed en apps core." -ForegroundColor Yellow
+            Write-Host "ATENCION: Eliminara 118 apps (bloques base, omitiendo los 9 paquetes extra" -ForegroundColor Yellow
+            Write-Host "de HOS4 EEA como AICore, Android System Intelligence y Google Calendar) y compilara ART." -ForegroundColor Yellow
             if (Confirm-Action "Deseas ejecutar la limpieza base (118 apps) + ART core? (S/N)") {
                 $rmGetApps = Confirm-Action "Deseas eliminar tambien GetApps (com.xiaomi.mipicks)? (S = eliminar / N = conservar para actualizar apps del sistema)"
                 if ($rmGetApps) { Invoke-Script01 -SkipExtraHos4 -RemoveGetApps } else { Invoke-Script01 -SkipExtraHos4 }
