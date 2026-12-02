@@ -41,12 +41,12 @@ Follow this exact order starting from a clean install of **HyperOS 4 EEA (`OS4.0
 5. **Grant root access to `Shell` (ADB) in KernelSU Next:**
    * Open **KernelSU Next → Superuser**, locate **`Shell`** (`com.android.shell`, UID `2000`), and toggle superuser permission on *(without this, `adb shell su -c ...` scripts cannot run)*.
 6. **Run the initial deep debloat (without compiling ART yet) and reboot:**
-   * Double-click **[Iniciar_Menu.bat](Iniciar_Menu.bat)** and choose **option `1`** *(or run `.\scripts\01_limpieza_y_optimizacion_hos4_eea_evonix.ps1 -SkipArtCompile`)* **before** installing your personal apps.
+   * Double-click **[HyperOS4_Menu.bat](HyperOS4_Menu.bat)** and choose **option `1`** *(or run `.\scripts\01_limpieza_y_optimizacion_hos4_eea_evonix.ps1 -SkipArtCompile`)* **before** installing your personal apps.
    * This removes `127` packages (`30` in `/cust` & `/product/data-app/` + `88` base system + `9` HOS 4 EEA-specific; the menu asks separately with explicit confirmation whether to keep or remove **GetApps** `com.xiaomi.mipicks` depending on whether you want to update system apps like `XMSF` first), disables the `2` MTK voice services, and applies `traced = 0` + `power_center_5g_save_mode = 0` *(leaving kernel, multitasking, and Google telephony untouched)*. **Reboot the device** when finished.
 7. ***(Optional)* Configure KernelSU Next and install your desired modules/mods (base modules, native Xiaomi telephony, custom HyperOS 4 modules, and/or UI mods):**
    * Follow the complete step-by-step instructions in **[Section `2`](#2-stack-of-14-verified-kernelsu-next-modules-on-hyperos-4-eea-optional)** *(and its installation guide in **[Section `2.1`](#21-quick-guide-to-installing-modules-and-mods-on-kernelsu-next-optional)**)*. It covers the exact order and official links to disable **«Unmount modules by default»**, install **Hybrid Mount** *(mandatory for any module with a `system/` folder)*, add base modules (`Zygisk Next`, `SUSFS`, `HMA-OSS`), optionally install our 5 custom modules from **[POCO-X7-Pro-HyperOS4-KSU-Modules](https://github.com/como-cuando-que/POCO-X7-Pro-HyperOS4-KSU-Modules)** (`Xiaomi_Dialer_InCallUI_Messages_HOS4_EEA_v1.2-HOS4.zip`, `HyperOS4_Flagship_Visual_Unlock_rodin_v1.1.zip`, `HyperOS4_90Hz_Unlock_rodin_v1.0.zip`, `HyperOS4_5_Notif_Icons_rodin_v1.0.zip`, and `HyperOS4_SorryGoogle_Placeholders_rodin_v1.0.zip`), and install `DisableApkVerification` plus Android 17-compatible UI mods *(including menu **option `4`** for the POCO fix on `HyperOS 4 Launcher Mod`)*.
 8. **Install your personal apps and compile ART `speed` at the end:**
-   * Once your final setup is installed, run **option `5`** in **[Iniciar_Menu.bat](Iniciar_Menu.bat)** *(or `.\scripts\01_limpieza_y_optimizacion_hos4_eea_evonix.ps1 -OnlyArtCompile -CompileUserApps`)* to compile all core + user apps to **ART `speed`** without uninstalling anything again.
+   * Once your final setup is installed, run **option `5`** in **[HyperOS4_Menu.bat](HyperOS4_Menu.bat)** *(or `.\scripts\01_limpieza_y_optimizacion_hos4_eea_evonix.ps1 -OnlyArtCompile -CompileUserApps`)* to compile all core + user apps to **ART `speed`** without uninstalling anything again.
 
 > [!TIP]
 > **Which system apps to update in GetApps (and which NOT to update if using KSU UI mods)?**
@@ -61,15 +61,15 @@ Follow this exact order starting from a clean install of **HyperOS 4 EEA (`OS4.0
 POCO-X7-Pro-HyperOS4-Debloat-Optimize/
 ├── README.md                                             # Complete guide in Spanish
 ├── README.en.md                                          # This complete guide in English (step-by-step, packages, links & audit)
-├── Iniciar_Menu.bat                                      # Double-click on Windows: launches the interactive menu (no ExecutionPolicy issues)
+├── HyperOS4_Menu.bat                                     # Double-click on Windows: prompts language (ES/EN) and launches the interactive menu
 └── scripts/
-    ├── 00_menu_hos4_eea_evonix.ps1                       # Interactive console menu (options 1–9, D, R & ENTER to return)
-    ├── 01_limpieza_y_optimizacion_hos4_eea_evonix.ps1    # Debloat (127 pkgs + optional GetApps) + POCO Launcher Fix + tweaks + ART speed
-    └── 02_revertir_optimizaciones_hos4_eea.ps1           # Reverts system & 5G tweaks (Section 3) back to stock
+    ├── 00_menu_hos4_eea_evonix.ps1                       # Bilingual ES/EN interactive menu (options 1–9, D, R, L & ENTER to return)
+    ├── 01_limpieza_y_optimizacion_hos4_eea_evonix.ps1    # Debloat (127 pkgs + optional GetApps) + POCO Launcher Fix + tweaks + ART speed (ES/EN)
+    └── 02_revertir_optimizaciones_hos4_eea.ps1           # Reverts system, 5G & PAI guard tweaks (Section 3) back to stock (ES/EN)
 ```
 
 > [!TIP]
-> **Quick download (extract & run):** download **`POCO-X7-Pro-HyperOS4-Debloat-Optimize-Scripts_v1.0.zip`** from **[GitHub Releases](https://github.com/como-cuando-que/POCO-X7-Pro-HyperOS4-Debloat-Optimize/releases/latest)**, extract it anywhere, and double-click **`Iniciar_Menu.bat`**.
+> **Quick download (extract & run):** download **`POCO-X7-Pro-HyperOS4-Debloat-Optimize-Scripts_v1.1.zip`** from **[GitHub Releases](https://github.com/como-cuando-que/POCO-X7-Pro-HyperOS4-Debloat-Optimize/releases/latest)**, extract it anywhere, and double-click **`HyperOS4_Menu.bat`**.
 
 > [!NOTE]
 > This repository hosts only the guide and scripts. The **5 custom KSU modules** built for this guide (`Xiaomi Dialer/InCallUI/Messages`, `HyperOS 4 Flagship Visual Unlock`, `HyperOS 4 90Hz Refresh Rate Unlock`, `HyperOS 4 5 Notification Icons`, and `HyperOS 4 Sorry Google Placeholders`) are hosted in their dedicated repository **[POCO-X7-Pro-HyperOS4-KSU-Modules](https://github.com/como-cuando-que/POCO-X7-Pro-HyperOS4-KSU-Modules)** (uncompressed files + changelogs in the repo and flashable `.zip` builds in **[Releases](https://github.com/como-cuando-que/POCO-X7-Pro-HyperOS4-KSU-Modules/releases)**), while all third-party binaries (kernel, root manager, and mods) are downloaded directly from their official links in Section `0` and Section `2`.
@@ -78,7 +78,7 @@ POCO-X7-Pro-HyperOS4-Debloat-Optimize/
 
 ## 1. Deep App Debloat (`127` base + `1` optional GetApps = up to `128` removed by script + `2` disabled)
 
-**Recommended method (interactive menu):** double-click **[Iniciar_Menu.bat](Iniciar_Menu.bat)** *(or run `.\scripts\00_menu_hos4_eea_evonix.ps1` in PowerShell)*. It displays live ADB & Root status, orders options following the step-by-step workflow, prompts for confirmation on destructive actions *(including a dedicated prompt to keep or remove **GetApps**)*, and returns to the main menu on `ENTER`. *(Note: the interactive console UI of the scripts is in Spanish.)*
+**Recommended method (bilingual ES/EN interactive menu):** double-click **[HyperOS4_Menu.bat](HyperOS4_Menu.bat)** *(it asks your preferred language at startup: `1) Español` / `2) English`; you can also run `.\scripts\00_menu_hos4_eea_evonix.ps1 -Lang en` directly in PowerShell or press `L` inside the menu to switch languages live)*. It displays live ADB & Root status, orders options following the step-by-step workflow, prompts for confirmation on destructive actions *(including a dedicated prompt to keep or remove **GetApps**)*, and returns to the main menu on `ENTER`.
 
 Underlying CLI script: **[01_limpieza_y_optimizacion_hos4_eea_evonix.ps1](scripts/01_limpieza_y_optimizacion_hos4_eea_evonix.ps1)**
 
@@ -91,7 +91,7 @@ Underlying CLI script: **[01_limpieza_y_optimizacion_hos4_eea_evonix.ps1](script
 > * **Kernel and multitasking untouched:** this script **does not modify** EVONIX kernel parameters or RAM/ZRAM/LMKD/multitasking settings.
 
 ```powershell
-# Easiest method — open the interactive console menu (or double-click Iniciar_Menu.bat):
+# Easiest method — open the interactive console menu (or double-click HyperOS4_Menu.bat):
 .\scripts\00_menu_hos4_eea_evonix.ps1
 
 # Direct CLI usage (advanced, in chronological order):
@@ -114,6 +114,7 @@ Underlying CLI script: **[01_limpieza_y_optimizacion_hos4_eea_evonix.ps1](script
 #   -CompileUserApps          Also compiles all installed user apps (-3) to ART speed
 #   -OnlyArtCompile           Skips debloat & tweaks; runs only ART speed compilation
 #   -OnlyFixRustLauncherPoco  Patches hyperos_rust_launcher_mod for POCO (system.prop + MiLauncherGlobal whiteout + FINDER_ACCESS)
+#   -Lang <es|en>             Console output language (es by default, en for English; supported on scripts 00, 01, and 02)
 #   -Serial <id>              Target a specific ADB device if more than one is connected
 ```
 
@@ -409,7 +410,7 @@ Underlying CLI script: **[01_limpieza_y_optimizacion_hos4_eea_evonix.ps1](script
    * Then install your desired UI mods from the table above (**[HyperOS 4 Launcher Mod](https://gitlab.com/mods-center/HyperOS-Rust-Launcher-Mod)**, **[Modded Security Center](https://gitlab.com/mods-center/HyperOS-Security-Center)**, **[NewUI Package Installer V3](https://gitlab.com/mods-center/Package-Installer)**, **[FreeStyle Control Centre Mod](https://gitlab.com/mods-center/FreeStyle-Control-Center)**), rebooting after installation.
 5. ***(Only if installing HyperOS 4 Rust Launcher Mod `hyperos_rust_launcher_mod` on POCO)*** **Apply the POCO compatibility fix:**
    * On `POCO` devices, `PackageManagerServiceImpl.initIgnoreApps()` skips `/product/priv-app/MiuiHome` whenever `/product/priv-app/MiLauncherGlobal` exists (and both launchers share `14` `ContentProvider` authorities, so they cannot coexist).
-   * After installing **[HyperOS 4 Launcher Mod (Rust/Flutter)](https://gitlab.com/mods-center/HyperOS-Rust-Launcher-Mod)** in KernelSU Next, open **[Iniciar_Menu.bat](Iniciar_Menu.bat)**, run **option `4`** *(or `.\scripts\01_limpieza_y_optimizacion_hos4_eea_evonix.ps1 -OnlyFixRustLauncherPoco`)*, and **reboot**. This non-destructively creates inside the module: `system.prop` (`ro.miui.product.home=com.miui.home`), the `MiLauncherGlobal/.remove` whiteout for Hybrid-Mount *(or standard `mknod c 0 0` on plain OverlayFS)*, appends `com.mi.appfinder.normal.permission.FINDER_ACCESS` to `privapp-permissions-com.miui.home-mod.xml` for Android 17 (`enforce`), and clears the stale scan cache.
+   * After installing **[HyperOS 4 Launcher Mod (Rust/Flutter)](https://gitlab.com/mods-center/HyperOS-Rust-Launcher-Mod)** in KernelSU Next, open **[HyperOS4_Menu.bat](HyperOS4_Menu.bat)**, run **option `4`** *(or `.\scripts\01_limpieza_y_optimizacion_hos4_eea_evonix.ps1 -OnlyFixRustLauncherPoco`)*, and **reboot**. This non-destructively creates inside the module: `system.prop` (`ro.miui.product.home=com.miui.home`), the `MiLauncherGlobal/.remove` whiteout for Hybrid-Mount *(or standard `mknod c 0 0` on plain OverlayFS)*, appends `com.mi.appfinder.normal.permission.FINDER_ACCESS` to `privapp-permissions-com.miui.home-mod.xml` for Android 17 (`enforce`), and clears the stale scan cache.
    * If you later update `hyperos_rust_launcher_mod` to a newer build that still lacks native POCO support, simply run **option `4`** again before rebooting. To revert to POCO Launcher at any time, disable or remove the module in KernelSU Next and reboot.
    * **Alternative without applying the Rust Launcher fix:** if you prefer not to apply the patch for `hyperos_rust_launcher_mod`, you can use the traditional modded HyperOS Launcher instead from **[GitLab — mods-center/HyperOS-Launcher](https://gitlab.com/mods-center/HyperOS-Launcher)** *(do not install both launchers at the same time)*.
 
@@ -430,7 +431,7 @@ Underlying CLI script: **[01_limpieza_y_optimizacion_hos4_eea_evonix.ps1](script
 | `cmd package compile -m speed -f <package>` | `speed` | Ahead-of-time (**AOT**) compiles all app DEX code into native `arm64` machine code. Reduces CPU load, avoids on-the-fly JIT compilation, and improves app launch and animation smoothness. |
 
 ### 3.2. Verified ART `speed` Compilation Coverage (Post-Modules & Apps)
-* **When to run:** once your final modules/mods and all personal apps are installed, run **option `5`** in **[Iniciar_Menu.bat](Iniciar_Menu.bat)** *(or `.\scripts\01_limpieza_y_optimizacion_hos4_eea_evonix.ps1 -OnlyArtCompile -CompileUserApps`)*. It does not uninstall anything and requires no reboot.
+* **When to run:** once your final modules/mods and all personal apps are installed, run **option `5`** in **[HyperOS4_Menu.bat](HyperOS4_Menu.bat)** *(or `.\scripts\01_limpieza_y_optimizacion_hos4_eea_evonix.ps1 -OnlyArtCompile -CompileUserApps`)*. It does not uninstall anything and requires no reboot.
 * **`16 / 16` core apps with DEX code verified in `arm64: [status=speed]` (`18 / 18` processed, `0` failures):** `miui.systemui.plugin` (Control Center), `com.android.systemui` (SystemUI), `com.android.settings` (Settings), `com.miui.securitycenter` (Security), `com.miui.securityadd` (Game Turbo), `com.google.android.packageinstaller` (Package Installer), `com.hyper.gallery.plugin` (HOS4 Gallery Plugin), `com.android.camera` (Camera), `com.android.contacts` (Xiaomi Phone/Contacts), `com.android.incallui` (Xiaomi InCallUI), `com.android.mms` (Xiaomi Messages), `com.miui.miwallpaper` (Wallpapers), `com.mi.android.globalFileexplorer` (File Manager), `com.google.android.inputmethod.latin` (Gboard), `com.xiaomi.calendar` (Calendar), and `com.miui.home.kashi.ext` (HyperLauncherExt) *(the other `2` present — Rust/Flutter `com.miui.home` and `com.miui.gallery` — have no compilable DEX code; the script covers `23` candidates and automatically skips absent ones)*.
 * **`38 / 38` user apps with DEX code verified in `arm64: [status=speed]` (`40 / 40` processed, `0` failures):** all installed personal apps and games *(the `2` DEX-less Google helper packages — `com.google.android.contactkeys` and `com.google.android.safetycore` — do not require OAT compilation)*.
 
@@ -457,7 +458,7 @@ Underlying CLI script: **[01_limpieza_y_optimizacion_hos4_eea_evonix.ps1](script
 ## 5. How to Revert Changes & Restore Any Uninstalled App
 
 > [!TIP]
-> All restore actions (including an **automatic numbered selector** for `/product/data-app/` apps), re-enabling MediaTek services, resetting ART, and reverting tweaks are built into **options `7` and `8` of [Iniciar_Menu.bat](Iniciar_Menu.bat)** ([00_menu_hos4_eea_evonix.ps1](scripts/00_menu_hos4_eea_evonix.ps1)).
+> All restore actions (including an **automatic numbered selector** for `/product/data-app/` apps), re-enabling MediaTek services, resetting ART, and reverting tweaks are built into **options `7` and `8` of [HyperOS4_Menu.bat](HyperOS4_Menu.bat)** ([00_menu_hos4_eea_evonix.ps1](scripts/00_menu_hos4_eea_evonix.ps1)).
 
 ### 5.1. Restore Any Uninstalled App
 

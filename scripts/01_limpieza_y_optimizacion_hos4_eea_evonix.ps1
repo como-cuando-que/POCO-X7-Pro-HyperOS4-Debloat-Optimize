@@ -1,5 +1,7 @@
 param(
     [string]$Serial = "",
+    [ValidateSet("es", "en")]
+    [string]$Lang = "es",
     [switch]$SkipExtraHos4,
     [switch]$RemoveGetApps,
     [switch]$SkipArtCompile,
@@ -8,44 +10,47 @@ param(
     [switch]$OnlyFixRustLauncherPoco
 )
 
+$isEn = ($Lang -eq "en")
+function T { param([string]$Es, [string]$En) if ($isEn) { return $En } return $Es }
+
 $adbArgs = @()
 if ($Serial) { $adbArgs += @("-s", $Serial) }
 
 if ($OnlyArtCompile -and $OnlyFixRustLauncherPoco) {
-    Write-Host "ERROR: No combines -OnlyArtCompile y -OnlyFixRustLauncherPoco en la misma ejecucion." -ForegroundColor Red
+    Write-Host (T "ERROR: No combines -OnlyArtCompile y -OnlyFixRustLauncherPoco en la misma ejecucion." "ERROR: Do not combine -OnlyArtCompile and -OnlyFixRustLauncherPoco in the same run.") -ForegroundColor Red
     exit 1
 }
 
 if ($OnlyArtCompile -and $SkipArtCompile -and -not $CompileUserApps) {
-    Write-Host "Aviso: Con -OnlyArtCompile y -SkipArtCompile sin -CompileUserApps no hay tareas por ejecutar." -ForegroundColor Yellow
+    Write-Host (T "Aviso: Con -OnlyArtCompile y -SkipArtCompile sin -CompileUserApps no hay tareas por ejecutar." "Notice: With -OnlyArtCompile and -SkipArtCompile without -CompileUserApps there are no tasks to run.") -ForegroundColor Yellow
     exit 0
 }
 
 if (-not (Get-Command adb -ErrorAction SilentlyContinue)) {
-    Write-Host "ERROR: No se encontro 'adb' en el PATH. Instala Android Platform-Tools y vuelve a intentarlo." -ForegroundColor Red
+    Write-Host (T "ERROR: No se encontro 'adb' en el PATH. Instala Android Platform-Tools y vuelve a intentarlo." "ERROR: 'adb' was not found in PATH. Install Android Platform-Tools and try again.") -ForegroundColor Red
     exit 1
 }
 
 $adbState = (& adb @adbArgs get-state 2>&1) -join "`n"
 if ($LASTEXITCODE -ne 0 -or $adbState.Trim() -ne "device") {
-    Write-Host "ERROR: No hay un dispositivo ADB autorizado conectado ($($adbState.Trim()))." -ForegroundColor Red
-    Write-Host "Activa Depuracion USB y verifica con: adb devices (o usa -Serial <id> si hay varios dispositivos)." -ForegroundColor Yellow
+    Write-Host (T "ERROR: No hay un dispositivo ADB autorizado conectado ($($adbState.Trim()))." "ERROR: No authorized ADB device connected ($($adbState.Trim())).") -ForegroundColor Red
+    Write-Host (T "Activa Depuracion USB y verifica con: adb devices (o usa -Serial <id> si hay varios dispositivos)." "Enable USB Debugging and check with: adb devices (or pass -Serial <id> if multiple devices are connected).") -ForegroundColor Yellow
     exit 1
 }
 
 $rootCheck = (& adb @adbArgs shell "su -c id" 2>&1) -join "`n"
 if ($LASTEXITCODE -ne 0 -or $rootCheck -notmatch "uid=0\(") {
-    Write-Host "ERROR: No se obtuvo acceso root via 'adb shell su -c id'." -ForegroundColor Red
-    Write-Host "Abre KernelSU Next -> Superusuario y concede permiso root a 'Shell' (com.android.shell, UID 2000)." -ForegroundColor Yellow
+    Write-Host (T "ERROR: No se obtuvo acceso root via 'adb shell su -c id'." "ERROR: Could not obtain root access via 'adb shell su -c id'.") -ForegroundColor Red
+    Write-Host (T "Abre KernelSU Next -> Superusuario y concede permiso root a 'Shell' (com.android.shell, UID 2000)." "Open KernelSU Next -> Superuser and grant root permission to 'Shell' (com.android.shell, UID 2000).") -ForegroundColor Yellow
     exit 1
 }
 
 if ($OnlyFixRustLauncherPoco) {
-    Write-Host "=== HyperOS 4 EEA (OS4.0.1.0) - Fix HyperOS 4 Rust Launcher Mod para POCO ===" -ForegroundColor Cyan
+    Write-Host (T "=== HyperOS 4 EEA (OS4.0.1.0) - Fix HyperOS 4 Rust Launcher Mod para POCO ===" "=== HyperOS 4 EEA (OS4.0.1.0) - POCO Fix for HyperOS 4 Rust Launcher Mod ===") -ForegroundColor Cyan
 } elseif ($OnlyArtCompile) {
-    Write-Host "=== HyperOS 4 EEA (OS4.0.1.0) + EVONIX 4.6.1 - Solo Compilacion ART speed ===" -ForegroundColor Cyan
+    Write-Host (T "=== HyperOS 4 EEA (OS4.0.1.0) + EVONIX 4.6.1 - Solo Compilacion ART speed ===" "=== HyperOS 4 EEA (OS4.0.1.0) + EVONIX 4.6.1 - ART speed Compilation Only ===") -ForegroundColor Cyan
 } else {
-    Write-Host "=== HyperOS 4 EEA (OS4.0.1.0) + EVONIX 4.6.1 - Limpieza y Optimizacion Activa ===" -ForegroundColor Cyan
+    Write-Host (T "=== HyperOS 4 EEA (OS4.0.1.0) + EVONIX 4.6.1 - Limpieza y Optimizacion Activa ===" "=== HyperOS 4 EEA (OS4.0.1.0) + EVONIX 4.6.1 - Debloat & Active Optimization ===") -ForegroundColor Cyan
 }
 
 $onlyFixLchFlag   = if ($OnlyFixRustLauncherPoco) { "1" } else { "0" }
@@ -55,20 +60,30 @@ $removeGetAppsFlg = if ($RemoveGetApps) { "1" } else { "0" }
 $artFlag          = if ($SkipArtCompile -or $OnlyFixRustLauncherPoco) { "0" } else { "1" }
 $userArtFlag      = if ($CompileUserApps -and -not $OnlyFixRustLauncherPoco) { "1" } else { "0" }
 
-$header = "su -c '`nONLY_FIX_LAUNCHER=$onlyFixLchFlag`nONLY_ART=$onlyArtFlag`nDO_EXTRA_HOS4=$extraHos4Flag`nDO_REMOVE_GETAPPS=$removeGetAppsFlg`nDO_ART=$artFlag`nDO_USER_ART=$userArtFlag`n"
+$header = "su -c '`nSCRIPT_LANG=$Lang`nONLY_FIX_LAUNCHER=$onlyFixLchFlag`nONLY_ART=$onlyArtFlag`nDO_EXTRA_HOS4=$extraHos4Flag`nDO_REMOVE_GETAPPS=$removeGetAppsFlg`nDO_ART=$artFlag`nDO_USER_ART=$userArtFlag`n"
 
 $body = @'
+msg() {
+  if [ "$SCRIPT_LANG" = "en" ]; then
+    printf "%s\n" "$2"
+  else
+    printf "%s\n" "$1"
+  fi
+}
+
 if [ "$ONLY_FIX_LAUNCHER" = "1" ]; then
-  echo "=== FIX HYPEROS 4 RUST LAUNCHER MOD (hyperos_rust_launcher_mod) PARA POCO ==="
+  msg "=== FIX HYPEROS 4 RUST LAUNCHER MOD (hyperos_rust_launcher_mod) PARA POCO ===" \
+      "=== POCO FIX FOR HYPEROS 4 RUST LAUNCHER MOD (hyperos_rust_launcher_mod) ==="
   found=0
   for MOD in /data/adb/modules/hyperos_rust_launcher_mod /data/adb/modules_update/hyperos_rust_launcher_mod; do
     [ -d "$MOD" ] || continue
     if [ ! -f "$MOD/system/product/priv-app/MiuiHome/MiuiHome.apk" ]; then
-      echo "ERROR: Se encontro $MOD pero falta system/product/priv-app/MiuiHome/MiuiHome.apk. Abortando para no ocultar POCO Launcher."
+      msg "ERROR: Se encontro $MOD pero falta system/product/priv-app/MiuiHome/MiuiHome.apk. Abortando para no ocultar POCO Launcher." \
+          "ERROR: Found $MOD but system/product/priv-app/MiuiHome/MiuiHome.apk is missing. Aborting to avoid hiding POCO Launcher."
       exit 1
     fi
     found=$((found+1))
-    echo "Parcheando modulo en: $MOD"
+    msg "Parcheando modulo en: $MOD" "Patching module at: $MOD"
 
     # 1. Fijar ro.miui.product.home=com.miui.home en system.prop (conservando otras propiedades)
     SPROP="$MOD/system.prop"
@@ -102,12 +117,14 @@ if [ "$ONLY_FIX_LAUNCHER" = "1" ]; then
       chmod 0755 "$WO_TARGET"
       chmod 0644 "$WO_TARGET/.remove"
       chown -R root:root "$WO_TARGET"
-      echo "  OK: Whiteout Hybrid-Mount creado ($WO_TARGET/.remove)"
+      msg "  OK: Whiteout Hybrid-Mount creado ($WO_TARGET/.remove)" \
+          "  OK: Hybrid-Mount whiteout created ($WO_TARGET/.remove)"
     else
       mknod "$WO_TARGET" c 0 0
       chmod 0000 "$WO_TARGET"
       chown root:root "$WO_TARGET"
-      echo "  OK: Whiteout OverlayFS estandar creado (mknod c 0 0 en $WO_TARGET)"
+      msg "  OK: Whiteout OverlayFS estandar creado (mknod c 0 0 en $WO_TARGET)" \
+          "  OK: Standard OverlayFS whiteout created (mknod c 0 0 at $WO_TARGET)"
     fi
 
     # 3. Asegurar FINDER_ACCESS (signature|privileged en Android 17) en privapp-permissions-com.miui.home-mod.xml
@@ -125,26 +142,32 @@ if [ "$ONLY_FIX_LAUNCHER" = "1" ]; then
           printf "%s\n" "$line" >> "$TMP_XML"
         done < "$XML"
         mv -f "$TMP_XML" "$XML"
-        echo "  OK: FINDER_ACCESS agregado a privapp-permissions-com.miui.home-mod.xml"
+        msg "  OK: FINDER_ACCESS agregado a privapp-permissions-com.miui.home-mod.xml" \
+            "  OK: FINDER_ACCESS added to privapp-permissions-com.miui.home-mod.xml"
       else
-        echo "  OK: FINDER_ACCESS ya estaba presente en privapp-permissions-com.miui.home-mod.xml"
+        msg "  OK: FINDER_ACCESS ya estaba presente en privapp-permissions-com.miui.home-mod.xml" \
+            "  OK: FINDER_ACCESS was already present in privapp-permissions-com.miui.home-mod.xml"
       fi
       chmod 0644 "$XML"
       chown root:root "$XML"
     else
-      echo "  AVISO: No se encontro $XML; verifica que el modulo incluya su allowlist privapp."
+      msg "  AVISO: No se encontro $XML; verifica que el modulo incluya su allowlist privapp." \
+          "  WARNING: $XML not found; make sure the module includes its privapp allowlist."
     fi
   done
 
   if [ "$found" -eq 0 ]; then
-    echo "ERROR: No se encontro el modulo hyperos_rust_launcher_mod en /data/adb/modules ni en /data/adb/modules_update."
-    echo "Instala primero HyperOS 4 Launcher Mod (Rust/Flutter) en KernelSU Next y vuelve a ejecutar esta opcion."
+    msg "ERROR: No se encontro el modulo hyperos_rust_launcher_mod en /data/adb/modules ni en /data/adb/modules_update." \
+        "ERROR: Module hyperos_rust_launcher_mod not found in /data/adb/modules or /data/adb/modules_update."
+    msg "Instala primero HyperOS 4 Launcher Mod (Rust/Flutter) en KernelSU Next y vuelve a ejecutar esta opcion." \
+        "Install HyperOS 4 Launcher Mod (Rust/Flutter) in KernelSU Next first, then run this option again."
     exit 1
   fi
 
   # 4. Aviso no bloqueante sobre DisableApkVerification
   if [ ! -d /data/adb/modules/DisableApkVerification ] && [ ! -d /data/adb/modules_update/DisableApkVerification ]; then
-    echo "  AVISO: No se detecto el modulo DisableApkVerification. Este mod suele requerir parche de verificacion de firmas."
+    msg "  AVISO: No se detecto el modulo DisableApkVerification. Este mod suele requerir parche de verificacion de firmas." \
+        "  WARNING: DisableApkVerification module not detected. This mod usually requires an APK signature verification patch."
   fi
 
   # 5. Limpiar cache de escaneo de PackageManager para MiuiHome y MiLauncherGlobal
@@ -152,7 +175,10 @@ if [ "$ONLY_FIX_LAUNCHER" = "1" ]; then
   for f in /data/system/package_cache/*/*; do
     case "$f" in
       *MiuiHome-*|*MiLauncherGlobal-*)
-        rm -f "$f" && cleared=$((cleared+1)) && echo "  OK: Cache limpiado -> $f"
+        if rm -f "$f"; then
+          cleared=$((cleared+1))
+          msg "  OK: Cache limpiado -> $f" "  OK: Cleared cache -> $f"
+        fi
         ;;
     esac
   done
@@ -161,7 +187,8 @@ if [ "$ONLY_FIX_LAUNCHER" = "1" ]; then
 fi
 
 if [ "$ONLY_ART" = "0" ]; then
-  echo "=== 1. REVOCACIONES PREVIAS Y BLOQUEO OTA (MSA Y ACTUALIZADOR) ==="
+  msg "=== 1. REVOCACIONES PREVIAS Y BLOQUEO OTA (MSA Y ACTUALIZADOR) ===" \
+      "=== 1. PRIVACY REVOCATIONS & OTA BLOCKING (MSA & UPDATER) ==="
   settings put secure privacy_status_com.miui.msa.global 0
   settings put secure miui_updater_enable 0
   settings put global ota_disable_automatic_update 1
@@ -191,7 +218,8 @@ if [ "$ONLY_ART" = "0" ]; then
     echo "${label}_OK=$ok ${label}_FAIL=$fail"
   }
 
-  echo "=== 2. APPS PREINSTALADAS EN /cust Y /product/data-app/ (30 apps) ==="
+  msg "=== 2. APPS PREINSTALADAS EN /cust Y /product/data-app/ (30 apps) ===" \
+      "=== 2. PREINSTALLED APPS IN /cust & /product/data-app/ (30 apps) ==="
   run_data "DATA_BLOAT" \
     com.block.juggle com.block.puzzle.game.hippo.mi com.jewelsblast.ivygames.Adventure.free \
     com.logame.eliminateintruder3d com.mintgames.triplecrush.tile.fun com.mintgames.wordtrip \
@@ -204,7 +232,8 @@ if [ "$ONLY_ART" = "0" ]; then
     com.miui.compass com.miui.notes com.miui.weather2 com.xiaomi.midrop com.xiaomi.scanner \
     com.google.android.apps.magazines
 
-  echo "=== 3. PAQUETES DE SISTEMA BASE, TELEMETRIA Y APPS OPCIONALES (88 sistema) ==="
+  msg "=== 3. PAQUETES DE SISTEMA BASE, TELEMETRIA Y APPS OPCIONALES (88 sistema) ===" \
+      "=== 3. BASE SYSTEM PACKAGES, TELEMETRY & OPTIONAL APPS (88 system) ==="
   run_sys "SYS_BLOAT" \
     com.miui.msa.global com.miui.analytics com.miui.misightservice com.miui.bugreport \
     com.miui.miservice com.miui.thirdappassistant com.bsp.catchlog com.debug.loggerui \
@@ -236,14 +265,17 @@ if [ "$ONLY_ART" = "0" ]; then
     com.google.android.apps.tachyon com.google.android.videos com.google.android.projection.gearhead
 
   if [ "$DO_REMOVE_GETAPPS" = "1" ]; then
-    echo "=== 3B. ELIMINANDO GETAPPS (CONFIRMACION EXPLICITA) ==="
+    msg "=== 3B. ELIMINANDO GETAPPS (CONFIRMACION EXPLICITA) ===" \
+        "=== 3B. REMOVING GETAPPS (EXPLICIT CONFIRMATION) ==="
     run_sys "GETAPPS" com.xiaomi.mipicks
   else
-    echo "=== 3B. GETAPPS (com.xiaomi.mipicks) CONSERVADO PARA ACTUALIZAR APPS DEL SISTEMA ==="
+    msg "=== 3B. GETAPPS (com.xiaomi.mipicks) CONSERVADO PARA ACTUALIZAR APPS DEL SISTEMA ===" \
+        "=== 3B. GETAPPS (com.xiaomi.mipicks) KEPT FOR SYSTEM APP UPDATES ==="
   fi
 
   if [ "$DO_EXTRA_HOS4" = "1" ]; then
-    echo "=== 4. PAQUETES ESPECIFICOS DE HYPEROS 4 EEA / ANDROID 17 (9 sistema) ==="
+    msg "=== 4. PAQUETES ESPECIFICOS DE HYPEROS 4 EEA / ANDROID 17 (9 sistema) ===" \
+        "=== 4. HYPEROS 4 EEA / ANDROID 17 SPECIFIC PACKAGES (9 system) ==="
     run_sys "HOS4_EEA_EXTRA" \
       com.google.android.federatedcompute com.google.android.ondevicepersonalization.services \
       com.google.android.aicore com.google.android.apps.setupwizard.searchselector \
@@ -251,12 +283,14 @@ if [ "$ONLY_ART" = "0" ]; then
       com.google.android.as com.google.android.as.oss
   fi
 
-  echo "=== 5. DESHABILITANDO 2 SERVICIOS MTK DE VOZ ==="
+  msg "=== 5. DESHABILITANDO 2 SERVICIOS MTK DE VOZ ===" \
+      "=== 5. DISABLING 2 MEDIATEK VOICE SERVICES ==="
   for p in com.mediatek.voicecommand com.mediatek.voiceunlock; do
     pm disable-user --user 0 "$p" 2>&1
   done
 
-  echo "=== 6. AJUSTES PERSISTENTES DE SISTEMA, 5G Y BLOQUEO PAI (KERNEL Y RAM/ZRAM 100% STOCK) ==="
+  msg "=== 6. AJUSTES PERSISTENTES DE SISTEMA, 5G Y BLOQUEO PAI (KERNEL Y RAM/ZRAM 100% STOCK) ===" \
+      "=== 6. PERSISTENT SYSTEM, 5G & PAI GUARD TWEAKS (KERNEL & RAM/ZRAM 100% STOCK) ==="
   setprop persist.traced.enable 0
   stop traced 2>/dev/null || true
   stop traced_probes 2>/dev/null || true
@@ -292,11 +326,13 @@ exit 0
 PAIEOF
   chmod 0755 /data/adb/service.d/block_pai_hos4.sh
   chown root:root /data/adb/service.d/block_pai_hos4.sh 2>/dev/null || true
-  echo "  OK: PAI limpiado y guardian /data/adb/service.d/block_pai_hos4.sh activo."
+  msg "  OK: PAI limpiado y guardian /data/adb/service.d/block_pai_hos4.sh activo." \
+      "  OK: PAI cleaned and /data/adb/service.d/block_pai_hos4.sh guard enabled."
 fi
 
 if [ "$DO_ART" = "1" ]; then
-  echo "=== 7. COMPILANDO AOT (speed) APPS CLAVE DE INTERFAZ Y MODULOS PRESENTES ==="
+  msg "=== 7. COMPILANDO AOT (speed) APPS CLAVE DE INTERFAZ Y MODULOS PRESENTES ===" \
+      "=== 7. AOT (speed) COMPILING CORE UI & MODULE APPS PRESENT ==="
   ok=0; fail=0; skip=0
   for pkg in \
     com.mi.android.globallauncher com.miui.home miui.systemui.plugin \
@@ -317,7 +353,8 @@ if [ "$DO_ART" = "1" ]; then
 fi
 
 if [ "$DO_USER_ART" = "1" ]; then
-  echo "=== 8. COMPILANDO AOT (speed) TODAS LAS APPS DE USUARIO (-3) ==="
+  msg "=== 8. COMPILANDO AOT (speed) TODAS LAS APPS DE USUARIO (-3) ===" \
+      "=== 8. AOT (speed) COMPILING ALL USER APPS (-3) ==="
   uok=0; ufail=0
   for pkg in $(pm list packages -3 | sed "s/package://" | sort); do
     res=$(cmd package compile -m speed -f "$pkg" 2>&1)
@@ -330,15 +367,15 @@ fi
 $remoteScript = $header + $body + "`n'`n"
 $remoteScript -replace "`r", "" | & adb @adbArgs shell sh
 if ($LASTEXITCODE -ne 0) {
-    Write-Host "El script termino con errores (codigo $LASTEXITCODE). Revisa la salida anterior." -ForegroundColor Red
+    Write-Host (T "El script termino con errores (codigo $LASTEXITCODE). Revisa la salida anterior." "The script exited with errors (code $LASTEXITCODE). Check the output above.") -ForegroundColor Red
     exit $LASTEXITCODE
 }
 
 if ($OnlyFixRustLauncherPoco) {
-    Write-Host "Listo. Reinicia el telefono para que HyperOS 4 Rust Launcher Mod (com.miui.home) cargue en POCO." -ForegroundColor Green
-    Write-Host "Para volver a POCO Launcher en cualquier momento, desactiva o elimina hyperos_rust_launcher_mod en KernelSU Next y reinicia." -ForegroundColor Gray
+    Write-Host (T "Listo. Reinicia el telefono para que HyperOS 4 Rust Launcher Mod (com.miui.home) cargue en POCO." "Done. Reboot the phone so HyperOS 4 Rust Launcher Mod (com.miui.home) loads on POCO.") -ForegroundColor Green
+    Write-Host (T "Para volver a POCO Launcher en cualquier momento, desactiva o elimina hyperos_rust_launcher_mod en KernelSU Next y reinicia." "To return to POCO Launcher at any time, disable or remove hyperos_rust_launcher_mod in KernelSU Next and reboot.") -ForegroundColor Gray
 } elseif ($OnlyArtCompile) {
-    Write-Host "Listo. Compilacion ART speed completada (no se modificaron ni desinstalaron apps; no requiere reinicio)." -ForegroundColor Green
+    Write-Host (T "Listo. Compilacion ART speed completada (no se modificaron ni desinstalaron apps; no requiere reinicio)." "Done. ART speed compilation completed (no apps were modified or uninstalled; no reboot required).") -ForegroundColor Green
 } else {
-    Write-Host "Listo. Reinicia el equipo para aplicar por completo la limpieza y los ajustes." -ForegroundColor Green
+    Write-Host (T "Listo. Reinicia el equipo para aplicar por completo la limpieza y los ajustes." "Done. Reboot the device to fully apply debloat and tweaks.") -ForegroundColor Green
 }
