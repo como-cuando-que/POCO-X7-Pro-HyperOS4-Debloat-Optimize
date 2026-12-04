@@ -36,6 +36,9 @@ $body = @'
 setprop persist.traced.enable 1
 start traced 2>/dev/null || true
 start traced_probes 2>/dev/null || true
+setprop persist.sys.misight.detectswtich 1
+start misight 2>/dev/null || true
+settings put global send_action_app_error 1
 settings delete system power_center_5g_save_mode
 rm -f /data/adb/service.d/block_pai_hos4.sh 2>/dev/null || true
 

@@ -7,7 +7,9 @@ param(
     [switch]$SkipArtCompile,
     [switch]$OnlyArtCompile,
     [switch]$CompileUserApps,
-    [switch]$OnlyFixRustLauncherPoco
+    [switch]$OnlyFixRustLauncherPoco,
+    [switch]$OnlySwitchXiaomiTelephonyGlobal,
+    [switch]$OnlyRemoveGetApps
 )
 
 $isEn = ($Lang -eq "en")
@@ -16,8 +18,9 @@ function T { param([string]$Es, [string]$En) if ($isEn) { return $En } return $E
 $adbArgs = @()
 if ($Serial) { $adbArgs += @("-s", $Serial) }
 
-if ($OnlyArtCompile -and $OnlyFixRustLauncherPoco) {
-    Write-Host (T "ERROR: No combines -OnlyArtCompile y -OnlyFixRustLauncherPoco en la misma ejecucion." "ERROR: Do not combine -OnlyArtCompile and -OnlyFixRustLauncherPoco in the same run.") -ForegroundColor Red
+$onlyCount = @($OnlyArtCompile, $OnlyFixRustLauncherPoco, $OnlySwitchXiaomiTelephonyGlobal, $OnlyRemoveGetApps | Where-Object { $_ }).Count
+if ($onlyCount -gt 1) {
+    Write-Host (T "ERROR: No combines -OnlyArtCompile, -OnlyFixRustLauncherPoco, -OnlySwitchXiaomiTelephonyGlobal y -OnlyRemoveGetApps en la misma ejecucion." "ERROR: Do not combine -OnlyArtCompile, -OnlyFixRustLauncherPoco, -OnlySwitchXiaomiTelephonyGlobal, and -OnlyRemoveGetApps in the same run.") -ForegroundColor Red
     exit 1
 }
 
@@ -46,21 +49,27 @@ if ($LASTEXITCODE -ne 0 -or $rootCheck -notmatch "uid=0\(") {
 }
 
 if ($OnlyFixRustLauncherPoco) {
-    Write-Host (T "=== HyperOS 4 EEA (OS4.0.1.0) - Fix HyperOS 4 Rust Launcher Mod para POCO ===" "=== HyperOS 4 EEA (OS4.0.1.0) - POCO Fix for HyperOS 4 Rust Launcher Mod ===") -ForegroundColor Cyan
+    Write-Host (T "=== HyperOS 4 Global / EEA (OS4.0.2.0 / OS4.0.1.0) - Fix HyperOS 4 Rust Launcher Mod para POCO ===" "=== HyperOS 4 Global / EEA (OS4.0.2.0 / OS4.0.1.0) - POCO Fix for HyperOS 4 Rust Launcher Mod ===") -ForegroundColor Cyan
+} elseif ($OnlySwitchXiaomiTelephonyGlobal) {
+    Write-Host (T "=== HyperOS 4 Global (MI) - Restaurar Telefonia Xiaomi y Eliminar Google (SOLO GLOBAL, NO EEA) ===" "=== HyperOS 4 Global (MI) - Restore Xiaomi Telephony & Remove Google (GLOBAL ONLY, NOT EEA) ===") -ForegroundColor Cyan
+} elseif ($OnlyRemoveGetApps) {
+    Write-Host (T "=== HyperOS 4 - Eliminar solo GetApps (com.xiaomi.mipicks) ===" "=== HyperOS 4 - Remove GetApps Only (com.xiaomi.mipicks) ===") -ForegroundColor Cyan
 } elseif ($OnlyArtCompile) {
-    Write-Host (T "=== HyperOS 4 EEA (OS4.0.1.0) + EVONIX 4.6.1 - Solo Compilacion ART speed ===" "=== HyperOS 4 EEA (OS4.0.1.0) + EVONIX 4.6.1 - ART speed Compilation Only ===") -ForegroundColor Cyan
+    Write-Host (T "=== HyperOS 4 Global / EEA (OS4.0.2.0 / OS4.0.1.0) + EVONIX 4.6.1 - Solo Compilacion ART speed ===" "=== HyperOS 4 Global / EEA (OS4.0.2.0 / OS4.0.1.0) + EVONIX 4.6.1 - ART speed Compilation Only ===") -ForegroundColor Cyan
 } else {
-    Write-Host (T "=== HyperOS 4 EEA (OS4.0.1.0) + EVONIX 4.6.1 - Limpieza y Optimizacion Activa ===" "=== HyperOS 4 EEA (OS4.0.1.0) + EVONIX 4.6.1 - Debloat & Active Optimization ===") -ForegroundColor Cyan
+    Write-Host (T "=== HyperOS 4 Global / EEA (OS4.0.2.0 / OS4.0.1.0) + EVONIX 4.6.1 - Limpieza y Optimizacion Activa ===" "=== HyperOS 4 Global / EEA (OS4.0.2.0 / OS4.0.1.0) + EVONIX 4.6.1 - Debloat & Active Optimization ===") -ForegroundColor Cyan
 }
 
 $onlyFixLchFlag   = if ($OnlyFixRustLauncherPoco) { "1" } else { "0" }
+$onlyXiaomiTelFlg = if ($OnlySwitchXiaomiTelephonyGlobal) { "1" } else { "0" }
+$onlyRmGetAppsFlg = if ($OnlyRemoveGetApps) { "1" } else { "0" }
 $onlyArtFlag      = if ($OnlyArtCompile) { "1" } else { "0" }
 $extraHos4Flag    = if ($SkipExtraHos4) { "0" } else { "1" }
 $removeGetAppsFlg = if ($RemoveGetApps) { "1" } else { "0" }
-$artFlag          = if ($SkipArtCompile -or $OnlyFixRustLauncherPoco) { "0" } else { "1" }
-$userArtFlag      = if ($CompileUserApps -and -not $OnlyFixRustLauncherPoco) { "1" } else { "0" }
+$artFlag          = if ($SkipArtCompile -or $OnlyFixRustLauncherPoco -or $OnlySwitchXiaomiTelephonyGlobal -or $OnlyRemoveGetApps) { "0" } else { "1" }
+$userArtFlag      = if ($CompileUserApps -and -not $OnlyFixRustLauncherPoco -and -not $OnlySwitchXiaomiTelephonyGlobal -and -not $OnlyRemoveGetApps) { "1" } else { "0" }
 
-$header = "su -c '`nSCRIPT_LANG=$Lang`nONLY_FIX_LAUNCHER=$onlyFixLchFlag`nONLY_ART=$onlyArtFlag`nDO_EXTRA_HOS4=$extraHos4Flag`nDO_REMOVE_GETAPPS=$removeGetAppsFlg`nDO_ART=$artFlag`nDO_USER_ART=$userArtFlag`n"
+$header = "su -c '`nSCRIPT_LANG=$Lang`nONLY_FIX_LAUNCHER=$onlyFixLchFlag`nONLY_XIAOMI_TEL_GLOBAL=$onlyXiaomiTelFlg`nONLY_REMOVE_GETAPPS=$onlyRmGetAppsFlg`nONLY_ART=$onlyArtFlag`nDO_EXTRA_HOS4=$extraHos4Flag`nDO_REMOVE_GETAPPS=$removeGetAppsFlg`nDO_ART=$artFlag`nDO_USER_ART=$userArtFlag`n"
 
 $body = @'
 msg() {
@@ -186,10 +195,104 @@ if [ "$ONLY_FIX_LAUNCHER" = "1" ]; then
   exit 0
 fi
 
+if [ "$ONLY_XIAOMI_TEL_GLOBAL" = "1" ]; then
+  msg "=== RESTAURAR TELEFONIA XIAOMI Y ELIMINAR GOOGLE (SOLO ROM GLOBAL MI, NO EEA) ===" \
+      "=== RESTORE XIAOMI TELEPHONY & REMOVE GOOGLE (GLOBAL MI ROM ONLY, NOT EEA) ==="
+
+  ROM_INC=$(getprop ro.build.version.incremental)
+  PROD_NAME=$(getprop ro.product.name)
+  case "$ROM_INC:$PROD_NAME" in
+    *EUXM*|*_eea*)
+      msg "ERROR: Detectada ROM EEA ($ROM_INC / $PROD_NAME). Esta opcion es SOLO para ROM Global (MI, ej. OS4.0.2.0.XOJMIXM), NO para EEA." \
+          "ERROR: Detected EEA ROM ($ROM_INC / $PROD_NAME). This option is ONLY for Global (MI, e.g. OS4.0.2.0.XOJMIXM) ROMs, NOT EEA."
+      msg "En EEA los APKs stock de Telefono/InCallUI no vienen en /product; usa el modulo KSU Xiaomi_Dialer_InCallUI_Messages_HOS4_EEA." \
+          "On EEA stock Phone/InCallUI APKs are not shipped in /product; use the KSU module Xiaomi_Dialer_InCallUI_Messages_HOS4_EEA."
+      exit 1
+      ;;
+  esac
+
+  for apk in \
+    /product/priv-app/MIUIContactsTGlobal/MIUIContactsTGlobal.apk \
+    /product/priv-app/InCallUI/InCallUI.apk \
+    /product/priv-app/MiuiMmsGlobal/MiuiMmsGlobal.apk
+  do
+    if [ ! -s "$apk" ]; then
+      msg "ERROR: No se encontro APK Xiaomi valido en $apk ($ROM_INC / $PROD_NAME)." \
+          "ERROR: Missing valid Xiaomi APK at $apk ($ROM_INC / $PROD_NAME)."
+      msg "Esta ROM no incluye la suite de telefonia Xiaomi en /product (usa el modulo KSU en EEA). No se modifico nada." \
+          "This ROM does not ship the Xiaomi telephony suite in /product (use the KSU module on EEA). Nothing was modified."
+      exit 1
+    fi
+  done
+
+  msg "1. Restaurando Telefono/Contactos, InCallUI y Mensajes nativos de Xiaomi..." \
+      "1. Restoring native Xiaomi Phone/Contacts, InCallUI & Messages..."
+  cmd package install-existing --user 0 com.android.contacts 2>&1
+  cmd package install-existing --user 0 com.android.incallui 2>&1
+  cmd package install-existing --user 0 com.android.mms 2>&1
+
+  for xpkg in com.android.contacts com.android.incallui com.android.mms; do
+    xpath=$(pm path "$xpkg" 2>/dev/null)
+    if [ -z "$xpath" ]; then
+      msg "ABORTANDO: $xpkg no quedo activo tras install-existing. No se desinstalaron las apps de Google." \
+          "ABORTING: $xpkg failed to activate after install-existing. Google telephony apps were NOT uninstalled."
+      exit 1
+    fi
+    echo "  OK: $xpkg -> $xpath"
+  done
+
+  msg "2. Asignando roles DIALER y SMS a Xiaomi y retirando telefonia Google..." \
+      "2. Assigning DIALER & SMS roles to Xiaomi and removing Google telephony..."
+  cmd role add-role-holder --user 0 android.app.role.DIALER com.android.contacts >/dev/null 2>&1 || true
+  cmd role add-role-holder --user 0 android.app.role.SMS com.android.mms >/dev/null 2>&1 || true
+
+  for gpkg in com.google.android.dialer com.google.android.apps.messaging com.google.android.contacts com.android.phone.cust.overlay.miui; do
+    if pm path "$gpkg" >/dev/null 2>&1; then
+      res=$(pm uninstall --user 0 "$gpkg" 2>&1)
+      echo "  $gpkg -> $res"
+    else
+      echo "  $gpkg -> already absent"
+    fi
+  done
+
+  cmd role add-role-holder --user 0 android.app.role.DIALER com.android.contacts >/dev/null 2>&1 || true
+  cmd role add-role-holder --user 0 android.app.role.SMS com.android.mms >/dev/null 2>&1 || true
+  echo "DIALER=$(cmd role get-role-holders --user 0 android.app.role.DIALER 2>/dev/null) | SMS=$(cmd role get-role-holders --user 0 android.app.role.SMS 2>/dev/null)"
+  echo "XIAOMI_TELEPHONY_GLOBAL_OK=1"
+  exit 0
+fi
+
+if [ "$ONLY_REMOVE_GETAPPS" = "1" ]; then
+  msg "=== ELIMINANDO GETAPPS (com.xiaomi.mipicks) ===" \
+      "=== REMOVING GETAPPS (com.xiaomi.mipicks) ==="
+  if ! pm path com.xiaomi.mipicks >/dev/null 2>&1; then
+    msg "GetApps (com.xiaomi.mipicks) ya no esta instalado." \
+        "GetApps (com.xiaomi.mipicks) is already uninstalled."
+    echo "GETAPPS_ALREADY_ABSENT=1"
+    exit 0
+  fi
+  pm uninstall-system-updates com.xiaomi.mipicks >/dev/null 2>&1 || true
+  res=$(pm uninstall --user 0 com.xiaomi.mipicks 2>&1)
+  echo "  com.xiaomi.mipicks -> $res"
+  if pm path com.xiaomi.mipicks >/dev/null 2>&1; then
+    msg "ERROR: No se pudo eliminar com.xiaomi.mipicks." \
+        "ERROR: Failed to remove com.xiaomi.mipicks."
+    exit 1
+  fi
+  echo "GETAPPS_REMOVED_OK=1"
+  exit 0
+fi
+
 if [ "$ONLY_ART" = "0" ]; then
-  msg "=== 1. REVOCACIONES PREVIAS Y BLOQUEO OTA (MSA Y ACTUALIZADOR) ===" \
-      "=== 1. PRIVACY REVOCATIONS & OTA BLOCKING (MSA & UPDATER) ==="
+  msg "=== 1. REVOCACIONES PREVIAS, PRIVACIDAD GLOBAL Y BLOQUEO OTA ===" \
+      "=== 1. PRIVACY REVOCATIONS, GLOBAL TELEMETRY & OTA BLOCKING ==="
   settings put secure privacy_status_com.miui.msa.global 0
+  settings put secure upload_log_pref 0
+  settings put secure upload_debug_log_pref 0
+  settings put global multi_cb 0
+  settings put global send_action_app_error 0
+  settings put global wifi_scan_always_enabled 0
+  settings put global ble_scan_always_enabled 0
   settings put secure miui_updater_enable 0
   settings put global ota_disable_automatic_update 1
 
@@ -218,8 +321,8 @@ if [ "$ONLY_ART" = "0" ]; then
     echo "${label}_OK=$ok ${label}_FAIL=$fail"
   }
 
-  msg "=== 2. APPS PREINSTALADAS EN /cust Y /product/data-app/ (30 apps) ===" \
-      "=== 2. PREINSTALLED APPS IN /cust & /product/data-app/ (30 apps) ==="
+  msg "=== 2. APPS PREINSTALADAS EN /cust Y /product/data-app/ (31 apps) ===" \
+      "=== 2. PREINSTALLED APPS IN /cust & /product/data-app/ (31 apps) ==="
   run_data "DATA_BLOAT" \
     com.block.juggle com.block.puzzle.game.hippo.mi com.jewelsblast.ivygames.Adventure.free \
     com.logame.eliminateintruder3d com.mintgames.triplecrush.tile.fun com.mintgames.wordtrip \
@@ -230,12 +333,12 @@ if [ "$ONLY_ART" = "0" ]; then
     com.mi.global.pocobbs com.mi.global.shop com.miui.android.fashiongallery \
     com.miui.huanji com.xiaomi.smarthome com.duokan.phone.remotecontroller \
     com.miui.compass com.miui.notes com.miui.weather2 com.xiaomi.midrop com.xiaomi.scanner \
-    com.google.android.apps.magazines
+    com.google.android.apps.magazines com.miui.virtualsim
 
-  msg "=== 3. PAQUETES DE SISTEMA BASE, TELEMETRIA Y APPS OPCIONALES (88 sistema) ===" \
-      "=== 3. BASE SYSTEM PACKAGES, TELEMETRY & OPTIONAL APPS (88 system) ==="
+  msg "=== 3. PAQUETES DE SISTEMA BASE, TELEMETRIA Y APPS OPCIONALES (89 sistema) ===" \
+      "=== 3. BASE SYSTEM PACKAGES, TELEMETRY & OPTIONAL APPS (89 system) ==="
   run_sys "SYS_BLOAT" \
-    com.miui.msa.global com.miui.analytics com.miui.misightservice com.miui.bugreport \
+    com.miui.msa.global com.miui.analytics com.miui.misightservice com.miui.audiomonitor com.miui.bugreport \
     com.miui.miservice com.miui.thirdappassistant com.bsp.catchlog com.debug.loggerui \
     com.android.traceur com.android.devicediagnostics com.wdstechnology.android.kryten \
     android.autoinstalls.config.Xiaomi.model com.mediatek.lbs.em2.ui com.mediatek.mdmconfig \
@@ -274,8 +377,8 @@ if [ "$ONLY_ART" = "0" ]; then
   fi
 
   if [ "$DO_EXTRA_HOS4" = "1" ]; then
-    msg "=== 4. PAQUETES ESPECIFICOS DE HYPEROS 4 EEA / ANDROID 17 (9 sistema) ===" \
-        "=== 4. HYPEROS 4 EEA / ANDROID 17 SPECIFIC PACKAGES (9 system) ==="
+    msg "=== 4. PAQUETES ESPECIFICOS DE HYPEROS 4 GLOBAL / EEA / ANDROID 17 (9 sistema) ===" \
+        "=== 4. HYPEROS 4 GLOBAL / EEA / ANDROID 17 SPECIFIC PACKAGES (9 system) ==="
     run_sys "HOS4_EEA_EXTRA" \
       com.google.android.federatedcompute com.google.android.ondevicepersonalization.services \
       com.google.android.aicore com.google.android.apps.setupwizard.searchselector \
@@ -289,11 +392,14 @@ if [ "$ONLY_ART" = "0" ]; then
     pm disable-user --user 0 "$p" 2>&1
   done
 
-  msg "=== 6. AJUSTES PERSISTENTES DE SISTEMA, 5G Y BLOQUEO PAI (KERNEL Y RAM/ZRAM 100% STOCK) ===" \
-      "=== 6. PERSISTENT SYSTEM, 5G & PAI GUARD TWEAKS (KERNEL & RAM/ZRAM 100% STOCK) ==="
+  msg "=== 6. AJUSTES PERSISTENTES DE SISTEMA, TELEMETRIA NATIVA, 5G Y BLOQUEO PAI (KERNEL Y RAM/ZRAM 100% STOCK) ===" \
+      "=== 6. PERSISTENT SYSTEM, NATIVE TELEMETRY, 5G & PAI GUARD TWEAKS (KERNEL & RAM/ZRAM 100% STOCK) ==="
   setprop persist.traced.enable 0
   stop traced 2>/dev/null || true
   stop traced_probes 2>/dev/null || true
+  setprop persist.sys.misight.detectswtich 0
+  setprop persist.sys.misight.ue_mode off
+  stop misight 2>/dev/null || true
   settings put system power_center_5g_save_mode 0
 
   # Bloqueo persistente de Play Auto Installs (PAI): quita update v1001 en /data/app si Play Store lo bajo
@@ -307,7 +413,8 @@ if [ "$ONLY_ART" = "0" ]; then
   mkdir -p /data/adb/service.d
   cat << PAIEOF > /data/adb/service.d/block_pai_hos4.sh
 #!/system/bin/sh
-# Evita que Google Play Store reactive Play Auto Installs (PAI) tras iniciar sesion.
+# Evita que Google Play Store reactive Play Auto Installs (PAI) tras iniciar sesion,
+# detiene el daemon nativo misight en cada arranque y mantiene send_action_app_error=0.
 # Cero montajes extra en /proc/mounts (compatible con SUSFS; reversible via script 02).
 PAI_PKG="android.autoinstalls.config.Xiaomi.model"
 i=0
@@ -317,6 +424,10 @@ while [ "\$(getprop sys.boot_completed)" != "1" ] && [ "\$i" -lt 60 ]; do
 done
 sleep 5
 settings put secure pai_selection_page_complete 1 >/dev/null 2>&1 || true
+settings put global send_action_app_error 0 >/dev/null 2>&1 || true
+setprop persist.sys.misight.detectswtich 0 >/dev/null 2>&1 || true
+setprop persist.sys.misight.ue_mode off >/dev/null 2>&1 || true
+stop misight >/dev/null 2>&1 || true
 if pm path "\$PAI_PKG" >/dev/null 2>&1; then
   pm uninstall-system-updates "\$PAI_PKG" >/dev/null 2>&1 || true
   pm uninstall --user 0 "\$PAI_PKG" >/dev/null 2>&1 || true
@@ -374,6 +485,12 @@ if ($LASTEXITCODE -ne 0) {
 if ($OnlyFixRustLauncherPoco) {
     Write-Host (T "Listo. Reinicia el telefono para que HyperOS 4 Rust Launcher Mod (com.miui.home) cargue en POCO." "Done. Reboot the phone so HyperOS 4 Rust Launcher Mod (com.miui.home) loads on POCO.") -ForegroundColor Green
     Write-Host (T "Para volver a POCO Launcher en cualquier momento, desactiva o elimina hyperos_rust_launcher_mod en KernelSU Next y reinicia." "To return to POCO Launcher at any time, disable or remove hyperos_rust_launcher_mod in KernelSU Next and reboot.") -ForegroundColor Gray
+} elseif ($OnlySwitchXiaomiTelephonyGlobal) {
+    Write-Host (T "Listo. Telefonia nativa Xiaomi restaurada en ROM Global y apps de Google retiradas. Reinicia el equipo para consolidar el cambio." "Done. Native Xiaomi telephony restored on Global ROM and Google apps removed. Reboot the device to finalize the change.") -ForegroundColor Green
+    Write-Host (T "Reversible en cualquier momento con 'cmd package install-existing' (u opcion 7 del menu) para com.google.android.dialer / apps.messaging / contacts / com.android.phone.cust.overlay.miui." "Reversible at any time via 'cmd package install-existing' (or menu option 7) for com.google.android.dialer / apps.messaging / contacts / com.android.phone.cust.overlay.miui.") -ForegroundColor Gray
+} elseif ($OnlyRemoveGetApps) {
+    Write-Host (T "Listo. GetApps (com.xiaomi.mipicks) eliminado sin tocar ninguna otra app ni requerir reinicio." "Done. GetApps (com.xiaomi.mipicks) removed without touching any other app or requiring a reboot.") -ForegroundColor Green
+    Write-Host (T "Si necesitas restaurarlo despues: adb shell cmd package install-existing com.xiaomi.mipicks (o usa la opcion 7 del menu)." "To restore it later: adb shell cmd package install-existing com.xiaomi.mipicks (or use menu option 7).") -ForegroundColor Gray
 } elseif ($OnlyArtCompile) {
     Write-Host (T "Listo. Compilacion ART speed completada (no se modificaron ni desinstalaron apps; no requiere reinicio)." "Done. ART speed compilation completed (no apps were modified or uninstalled; no reboot required).") -ForegroundColor Green
 } else {

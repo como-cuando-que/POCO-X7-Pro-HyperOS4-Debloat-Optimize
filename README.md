@@ -1,23 +1,23 @@
 > 🌐 **Español** | [English](README.en.md)
 
-# Guía Completa de Configuración, Limpieza, Módulos y Auditoría — HyperOS 4 EEA (`OS4.0.1.0.XOJEUXM`, Android 17) + Kernel EVONIX 4.6.1 en POCO X7 Pro (`rodin_eea`)
+# Guía Completa de Configuración, Limpieza, Módulos y Auditoría — HyperOS 4 Global (`OS4.0.2.0.XOJMIXM`) / EEA (`OS4.0.1.0.XOJEUXM`) + Kernel EVONIX 4.6.1 en POCO X7 Pro (`rodin`)
 
 **Detalles del dispositivo y entorno donde ha sido testeada esta guía**
 
 | Campo | Entorno de pruebas verificado |
 |---|---|
-| **Dispositivo / Código** | POCO X7 Pro EEA (`rodin_eea` · `2412DPC0AG`) |
-| **ROM Base** | **HyperOS 4 EEA — `OS4.0.1.0.XOJEUXM`** (Android 17 · SDK 37 · Parche `2026-11-01`) |
+| **Dispositivo / Código** | POCO X7 Pro (`rodin_global` / `rodin_eea` · `2412DPC0AG`) |
+| **ROM Base** | **HyperOS 4 Global — `OS4.0.2.0.XOJMIXM`** y **HyperOS 4 EEA — `OS4.0.1.0.XOJEUXM`** (Android 17 · SDK 37 · Parche `2026-11-01`) |
 | **Kernel / Seguridad** | **[`6.6.144-EVONIX-HOS-V4.6.1`](https://github.com/NEESCHAL-3/EVONIX-Kernel/)** ([`EVONIX-V4.6.1-HyperOS-KSU-SUSFS-rodin.zip`](https://github.com/NEESCHAL-3/EVONIX-Kernel/releases/download/v4.6.1/EVONIX-V4.6.1-HyperOS-KSU-SUSFS-rodin.zip)) · **SELinux `Enforcing`** · `verifiedboot = green` · `flash_locked = 1` *(con ocultación activa; sin ocultación en bootloader desbloqueado Android reporta `orange` / `0`)* · UFS `adios` · TCP `bbr` · CPU `schedutil` |
 | **Root / Módulos KSU** | **[KernelSU Next](https://github.com/KernelSU-Next/KernelSU-Next)** (`com.rifsxd.ksunext`, `v3.4.2`, `u:r:ksu:s0`) · **`15` módulos verificados** (`Hybrid Mount`, `Zygisk Next`, `SUSFS`, `HMA-OSS`, `DisableApkVerification`, `HyperOS 4 Launcher Mod`, `Modded Security Center`, `NewUI Package Installer V3`, `FreeStyle Control Centre Mod`, `Xiaomi Dialer/InCallUI/Messages`, `HyperOS 4 Flagship Visual Unlock`, `HyperOS 4 90Hz Refresh Rate Unlock`, `HyperOS 4 5 Notification Icons`, `HyperOS 4 Sorry Google Placeholders`, `HyperOS 4 Official Launcher for POCO`) *(todos opcionales; elige solo un módulo de launcher · módulos propios en [POCO-X7-Pro-HyperOS4-KSU-Modules](https://github.com/como-cuando-que/POCO-X7-Pro-HyperOS4-KSU-Modules))* |
-| **Red / 5G y Telefonía** | `ro.vendor.radio.5g = 3` (5G NSA+SA) · `preferred_network_mode = 33,33` · `power_center_5g_save_mode = 0` · **Teléfono, InCallUI y Mensajes nativos de Xiaomi activos** mediante módulo KSU en `/system_ext/priv-app/` con `CallRecorderService` |
-| **Resultados verificados en vivo** | **`130` paquetes retirados en total** (`126` por limpieza: `30` `/cust` y `/product/data-app/` + `96` sistema incluido GetApps opcional; más `4` de telefonía Google/overlay sustituidos por el módulo KSU de Dialer Xiaomi) + **`2` servicios MTK de voz deshabilitados**, **`0` resucitados**, **`0` errores `privapp`**, `traced` detenido, **`HOME = com.miui.home`**, **ART `speed` verificado (`16/16` core + `38/38` apps de usuario con DEX)**, **`7.64 GB` RAM disponibles**, **`11.13 GB` ZRAM libre (`3.27×`)**, **`120.00 Hz`**, **`0` crashes**, **`0` tombstones**, **`0` ANRs**, **`0` OOM/panics** y **`0` wakelocks activos**. |
+| **Red / 5G y Telefonía** | `ro.vendor.radio.5g = 3` (5G NSA+SA) · `preferred_network_mode = 33,33` / `32,32` · `power_center_5g_save_mode = 0` · **Teléfono, InCallUI y Mensajes nativos de Xiaomi activos** con `CallRecorderService` *(restaurados nativamente vía **opción `T`** en Global `XOJMIXM` sin módulo KSU, o vía módulo KSU en EEA `XOJEUXM`)* |
+| **Resultados verificados en vivo** | **EEA `4.0.1.0` & Global `4.0.2.0`:** hasta **`130` paquetes retirados** (`127` en Global con `com.miui.virtualsim` manteniendo GetApps, o `130` en EEA) + **`2` servicios MTK de voz deshabilitados**, **`0` resucitados**, **`0` errores `privapp`**, `traced` y `misight` detenidos + `send_action_app_error=0` persistente vía `service.d`, **`HOME = com.miui.home`**, **ART `speed` verificado**, **`7.64–7.88 GB` RAM disponibles**, **`10.60–11.13 GB` ZRAM libre**, **`120.00 Hz`**, **`0` crashes**, **`0` tombstones**, **`0` ANRs**, **`0` OOM/panics** y **`0` wakelocks activos**. |
 
 ---
 
 ## 0. Orden exacto de instalación y configuración (paso a paso)
 
-Sigue este orden exacto desde una instalación limpia de **HyperOS 4 EEA (`OS4.0.1.0.XOJEUXM`)** para reproducir el entorno sin errores ni conflictos:
+Sigue este orden exacto desde una instalación limpia de **HyperOS 4 Global (`OS4.0.2.0.XOJMIXM`)** o **HyperOS 4 EEA (`OS4.0.1.0.XOJEUXM`)** para reproducir el entorno sin errores ni conflictos:
 
 > **Requisitos en PC:** Windows con **PowerShell** y **`ADB` / `Fastboot`** ([Android Platform-Tools](https://developer.android.com/tools/releases/platform-tools)) disponible en el `PATH`. Para instalarlo y agregarlo automáticamente al `PATH` desde PowerShell, ejecuta:
 > ```powershell
@@ -25,9 +25,9 @@ Sigue este orden exacto desde una instalación limpia de **HyperOS 4 EEA (`OS4.0
 > ```
 > *(Cierra y vuelve a abrir PowerShell al terminar para que el nuevo `PATH` surta efecto. Los scripts verifican automáticamente la conexión ADB y el permiso root de `Shell` antes de aplicar cambios.)*
 
-1. **Instalar HyperOS 4 EEA (`OS4.0.1.0.XOJEUXM`) limpia y completar el primer arranque:**
-   * Desde `OS3.0.303.0.WOJEUXM` stock vía actualizador oficial (Mi Pilot / OTA pública) o flasheando la Fastboot ROM oficial `.tgz` con Mi Flash Tool en modo **`clean all`** *(**NUNCA** `clean all and lock`)*.
-   * Una vez iniciado en `OS4.0.1.0.XOJEUXM`, realiza **Restablecer de fábrica** desde *Ajustes → Acerca del teléfono → Restaurar de fábrica* (con el recovery stock de Android 17) y completa el asistente inicial hasta llegar al escritorio.
+1. **Instalar HyperOS 4 (`OS4.0.2.0.XOJMIXM` Global o `OS4.0.1.0.XOJEUXM` EEA) limpia y completar el primer arranque:**
+   * Desde HyperOS 3 / 4 vía actualizador oficial (Mi Pilot / OTA pública) o flasheando la Fastboot ROM oficial `.tgz` con Mi Flash Tool en modo **`clean all`** *(**NUNCA** `clean all and lock`)*.
+   * Una vez iniciado en HyperOS 4 (`OS4.0.2.0.XOJMIXM` u `OS4.0.1.0.XOJEUXM`), realiza **Restablecer de fábrica** desde *Ajustes → Acerca del teléfono → Restaurar de fábrica* (con el recovery stock de Android 17) y completa el asistente inicial hasta llegar al escritorio.
 2. **Flashear el [Kernel EVONIX 4.6.1](https://github.com/NEESCHAL-3/EVONIX-Kernel/) ([`EVONIX-V4.6.1-HyperOS-KSU-SUSFS-rodin.zip`](https://github.com/NEESCHAL-3/EVONIX-Kernel/releases/download/v4.6.1/EVONIX-V4.6.1-HyperOS-KSU-SUSFS-rodin.zip)):**
    * Compatible oficialmente con **HyperOS 4 / Android 17** manteniendo la base Linux `6.6.144` Android GKI (`adios`, `bbr`, `schedutil`, KernelSU Next `v3.4.2` y SUSFS `v2.4.0`).
    * Si usas el paquete AnyKernel3 `.zip`, entra a **Fastboot** y flashea el **[OrangeFox específico para HyperOS 4 (Telegram)](https://t.me/PocoX7ProNepalChat/93841)** en `vendor_boot` *(build para HyperOS 4 publicado por [NEESCHAL-3](https://github.com/NEESCHAL-3) en Telegram; repositorio fuente y otros releases en [GitHub — OrangeFox-rodin-source](https://github.com/NEESCHAL-3/OrangeFox-rodin-source/))* en dos comandos separados:
@@ -42,7 +42,7 @@ Sigue este orden exacto desde una instalación limpia de **HyperOS 4 EEA (`OS4.0
    * Abrir **KernelSU Next → Superusuario**, buscar **`Shell`** (`com.android.shell`, UID `2000`) y activar su permiso de superusuario *(sin esto, los scripts vía `adb shell su -c ...` no podrán ejecutarse)*.
 6. **Ejecutar la limpieza profunda inicial (sin compilar ART todavía) y reiniciar:**
    * Abre **[HyperOS4_Menu.bat](HyperOS4_Menu.bat)** y elige la **opción `1`** *(o ejecuta `.\scripts\01_limpieza_y_optimizacion_hos4_eea_evonix.ps1 -SkipArtCompile`)* **antes** de instalar tus apps personales.
-   * Esto limpia `127` paquetes (`30` en `/cust` y `/product/data-app/` + `88` sistema base + `9` específicos HOS 4 EEA; el menú te preguntará aparte con confirmación si deseas conservar o eliminar **GetApps** `com.xiaomi.mipicks` según si lo usas primero para actualizar apps del sistema como `XMSF`), deshabilita los `2` servicios MTK de voz y aplica `traced = 0` + `power_center_5g_save_mode = 0` *(sin tocar kernel, multitarea ni las apps de telefonía de Google)*. **Reinicia el equipo** al finalizar.
+   * Esto limpia `129` paquetes (`31` en `/cust` y `/product/data-app/` + `89` sistema base + `9` específicos HOS 4; el menú te preguntará aparte con confirmación si deseas conservar o eliminar **GetApps** `com.xiaomi.mipicks` según si lo usas primero para actualizar apps del sistema como `XMSF`), deshabilita los `2` servicios MTK de voz y aplica las revocaciones globales de telemetría (`privacy_status_msa`, `upload_log_pref`, `multi_cb`, `send_action_app_error`, `wifi/ble_scan_always_enabled`) + `traced = 0` + `misight = 0` + `power_center_5g_save_mode = 0` *(sin tocar kernel, multitarea ni las apps de telefonía de Google)*. **Reinicia el equipo** al finalizar.
 7. ***(Opcional)* Configurar KernelSU Next e instalar los módulos y mods que desees (módulos base, telefonía nativa Xiaomi, módulos propios de HyperOS 4 y/o mods de interfaz):**
    * Sigue el procedimiento completo paso a paso en la **[sección `2`](#2-stack-de-15-módulos-kernelsu-next-verificados-en-hyperos-4-eea-opcional)** *(y su guía de instalación en la **[sección `2.1`](#21-guía-rápida-para-instalar-módulos-y-mods-en-kernelsu-next-opcional)**)*. Allí tienes el orden exacto y todos los enlaces para desactivar **«Desmontar módulos por defecto»**, instalar **Hybrid Mount** *(obligatorio para cualquier módulo con carpeta `system/`)*, añadir los módulos base (`Zygisk Next`, `SUSFS`, `HMA-OSS`), instalar opcionalmente los 6 módulos propios de **[POCO-X7-Pro-HyperOS4-KSU-Modules](https://github.com/como-cuando-que/POCO-X7-Pro-HyperOS4-KSU-Modules)** (`Xiaomi_Dialer_InCallUI_Messages_HOS4_EEA_v1.2-HOS4.zip`, `HyperOS4_Flagship_Visual_Unlock_rodin_v1.1.zip`, `HyperOS4_90Hz_Unlock_rodin_v1.0.zip`, `HyperOS4_5_Notif_Icons_rodin_v1.0.zip`, `HyperOS4_SorryGoogle_Placeholders_rodin_v1.0.zip` y `HyperOS4_Official_Launcher_rodin_v1.0.zip`), e instalar `DisableApkVerification` junto con los mods de interfaz compatibles con Android 17 *(incluida la **opción `4`** del menú para el fix de `HyperOS 4 Launcher Mod` en POCO)*.
 8. **Instalar tus apps personales y compilar ART `speed` al final:**
@@ -50,7 +50,7 @@ Sigue este orden exacto desde una instalación limpia de **HyperOS 4 EEA (`OS4.0
 
 > [!TIP]
 > **¿Qué apps de sistema actualizar en GetApps (y cuáles NO si usas mods KSU)?**
-> * **Sí conviene actualizar:** **Marco de servicios de Xiaomi** (`com.xiaomi.xmsf` — notificaciones push `Mi Push`), **Complemento de servicio del sistema** (`com.miui.securityadd` — Game Turbo, barra lateral y ventanas flotantes; *no* es reemplazado por `Modded Security Center`), y utilidades conservadas sin mod (**Galería**, **Editor de Galería**, **Calculadora**, **Reloj**, **Grabador de pantalla**, **Grabadora**, **Calendario Xiaomi**, **Archivos**, **Temas**). *(Luego, si no usas GetApps a diario, puedes retirarlo con `adb shell pm uninstall --user 0 com.xiaomi.mipicks`.)*
+> * **Sí conviene actualizar:** **Marco de servicios de Xiaomi** (`com.xiaomi.xmsf` — notificaciones push `Mi Push`), **Complemento de servicio del sistema** (`com.miui.securityadd` — Game Turbo, barra lateral y ventanas flotantes; *no* es reemplazado por `Modded Security Center`), y utilidades conservadas sin mod (**Galería**, **Editor de Galería**, **Calculadora**, **Reloj**, **Grabador de pantalla**, **Grabadora**, **Calendario Xiaomi**, **Archivos**, **Temas**). *(Luego, si no usas GetApps a diario, puedes retirarlo con la **opción `G`** de `HyperOS4_Menu.bat` / `-OnlyRemoveGetApps` o con `adb shell pm uninstall --user 0 com.xiaomi.mipicks`.)*
 > * **NO actualizar si usas los mods de interfaz KSU (sección `2`):** **Seguridad** (`com.miui.securitycenter` — pisa `Modded Security Center`), **Complemento de la interfaz del sistema** (`miui.systemui.plugin` — pisa `FreeStyle Control Centre Mod`), **Launcher del sistema / POCO Launcher** (`com.miui.home` / `com.mi.android.globallauncher` — pisa `HyperOS 4 Launcher Mod`) e **Instalador de paquetes** (`com.google.android.packageinstaller` / `com.miui.global.packageinstaller` — pisa `NewUI Package Installer V3`). Si actualizaste alguna por error, revierte al APK del módulo con `adb shell pm uninstall-system-updates <paquete>`.
 
 ---
@@ -63,20 +63,20 @@ POCO-X7-Pro-HyperOS4-Debloat-Optimize/
 ├── README.en.md                                          # Complete guide in English
 ├── HyperOS4_Menu.bat                                     # Doble clic en Windows: pregunta idioma (ES/EN) y abre el menú interactivo
 └── scripts/
-    ├── 00_menu_hos4_eea_evonix.ps1                       # Menú interactivo bilingüe ES/EN (opciones 1–9, D, R, L y ENTER para volver)
-    ├── 01_limpieza_y_optimizacion_hos4_eea_evonix.ps1    # Limpieza (127 pkgs + GetApps opcional) + Fix Launcher POCO + ajustes + ART speed (ES/EN)
-    └── 02_revertir_optimizaciones_hos4_eea.ps1           # Revierte los ajustes de sistema, 5G y PAI (sección 3) a valores stock (ES/EN)
+    ├── 00_menu_hos4_eea_evonix.ps1                       # Menú interactivo bilingüe ES/EN (opciones 1–9, T, G, D, R, L y ENTER para volver)
+    ├── 01_limpieza_y_optimizacion_hos4_eea_evonix.ps1    # Limpieza (129 pkgs + GetApps opcional) + Fix Launcher POCO + ajustes + ART speed (ES/EN)
+    └── 02_revertir_optimizaciones_hos4_eea.ps1           # Revierte los ajustes de sistema (traced, misight), 5G y PAI (sección 3) a valores stock (ES/EN)
 ```
 
 > [!TIP]
-> **Descarga rápida (solo extraer y usar):** descarga **`POCO-X7-Pro-HyperOS4-Debloat-Optimize-Scripts_v1.1.zip`** desde **[GitHub Releases](https://github.com/como-cuando-que/POCO-X7-Pro-HyperOS4-Debloat-Optimize/releases/latest)**, extráelo en cualquier carpeta y haz doble clic en **`HyperOS4_Menu.bat`**.
+> **Descarga rápida (solo extraer y usar):** descarga **`POCO-X7-Pro-HyperOS4-Debloat-Optimize-Scripts_v1.2.zip`** desde **[GitHub Releases](https://github.com/como-cuando-que/POCO-X7-Pro-HyperOS4-Debloat-Optimize/releases/latest)**, extráelo en cualquier carpeta y haz doble clic en **`HyperOS4_Menu.bat`**.
 
 > [!NOTE]
 > Este repositorio incluye únicamente la guía y los scripts. Los **6 módulos KSU propios** creados para esta guía (`Xiaomi Dialer/InCallUI/Messages`, `HyperOS 4 Flagship Visual Unlock`, `HyperOS 4 90Hz Refresh Rate Unlock`, `HyperOS 4 5 Notification Icons`, `HyperOS 4 Sorry Google Placeholders` y `HyperOS 4 Official Launcher for POCO`) están alojados en su repositorio dedicado **[POCO-X7-Pro-HyperOS4-KSU-Modules](https://github.com/como-cuando-que/POCO-X7-Pro-HyperOS4-KSU-Modules)** (archivos sin comprimir + changelogs en el repo y `.zip` listos para flashear en **[Releases](https://github.com/como-cuando-que/POCO-X7-Pro-HyperOS4-KSU-Modules/releases)**), y los binarios de terceros (kernel, gestor root y mods) se descargan desde sus enlaces oficiales indicados en la sección `0` y la sección `2`.
 
 ---
 
-## 1. Limpieza profunda de apps (`127` base + `1` GetApps opcional = hasta `128` eliminadas por script + `2` deshabilitadas)
+## 1. Limpieza profunda de apps (`129` base + `1` GetApps opcional = hasta `130` eliminadas por script + `2` deshabilitadas)
 
 **Forma recomendada (menú interactivo bilingüe ES/EN):** haz doble clic en **[HyperOS4_Menu.bat](HyperOS4_Menu.bat)** *(al abrir te preguntará el idioma: `1) Español` / `2) English`; también puedes ejecutar `.\scripts\00_menu_hos4_eea_evonix.ps1 -Lang es` o `-Lang en` en PowerShell, o cambiar de idioma en vivo con la tecla `L`)*. Muestra el estado en vivo de ADB y Root, ordena las opciones siguiendo el flujo paso a paso, pide confirmación en operaciones destructivas *(incluida una pregunta dedicada para conservar o eliminar **GetApps**)* y vuelve automáticamente al menú principal al presionar `ENTER`.
 
@@ -86,8 +86,8 @@ Script CLI subyacente: **[01_limpieza_y_optimizacion_hos4_eea_evonix.ps1](script
 > **Lee antes de ejecutar la limpieza completa (opción `1`/`2`/`3` o script `01`):**
 > * Ejecuta la limpieza completa **solo sobre una instalación limpia (antes de restaurar tus apps personales)**. Si ya instalaste apps como Facebook, TikTok, Spotify, Netflix, LinkedIn, WPS Office, Booking o Temu, el script las desinstalará salvo que las quites de la lista o uses la opción `5` (`-OnlyArtCompile`).
 > * El script elimina **Google Chrome** y **Mi Browser** (quedarás sin navegador web hasta instalar el que prefieras desde Play Store), además de Gmail, Maps, YouTube, Google Fotos, Google News y Google Calendar *(se conserva **Calendario nativo de Xiaomi** `com.xiaomi.calendar`)*.
-> * **GetApps (`com.xiaomi.mipicks`):** **se conserva por defecto** por si lo necesitas para actualizar tus apps del sistema; solo se elimina con confirmación explícita en el menú o pasando `-RemoveGetApps` por CLI.
-> * **Telefonía de Google intacta en el script:** este script **NO elimina** Teléfono, Mensajes ni Contactos de Google porque los nativos de Xiaomi no vienen en la ROM EEA. Si quieres las apps de telefonía nativas de Xiaomi, instala el módulo opcional `Xiaomi_Dialer_InCallUI_Messages_HOS4_EEA.zip` (`v1.2-HOS4`, paso `7` / sección `2`), el cual **elimina automáticamente las de Google** al iniciar tras confirmar el montaje de las 3 apps Xiaomi.
+> * **GetApps (`com.xiaomi.mipicks`):** **se conserva por defecto** por si lo necesitas para actualizar tus apps del sistema; solo se elimina con confirmación explícita en el menú, pasando `-RemoveGetApps` en la limpieza inicial o más tarde por separado con la **opción `G`** (`-OnlyRemoveGetApps`).
+> * **Telefonía de Google intacta en el script base:** la limpieza base (`1`/`2`/`3`) **NO elimina** Teléfono, Mensajes ni Contactos de Google. En **HyperOS 4 Global (`MI`, ej. `OS4.0.2.0.XOJMIXM` — SOLO Global, NO EEA)** puedes usar la **opción `T`** del menú (`-OnlySwitchXiaomiTelephonyGlobal`) para restaurar los APKs nativos de Xiaomi ya incluidos en `/product/priv-app/` y retirar las 4 apps de Google sin módulo KSU. En **HyperOS 4 EEA (`EU`)** usa el módulo opcional `Xiaomi_Dialer_InCallUI_Messages_HOS4_EEA.zip` (`v1.2-HOS4`, paso `7` / sección `2`).
 > * **Kernel y multitarea intactos:** este script **no modifica** parámetros del kernel EVONIX ni de RAM/ZRAM/LMKD/multitarea.
 
 ```powershell
@@ -95,7 +95,7 @@ Script CLI subyacente: **[01_limpieza_y_optimizacion_hos4_eea_evonix.ps1](script
 .\scripts\00_menu_hos4_eea_evonix.ps1
 
 # Uso directo por línea de comandos (avanzado, en orden cronológico):
-# 1. Paso 6 — Limpieza inicial (127 apps + ajustes, conserva GetApps) SIN compilar ART todavía:
+# 1. Paso 6 — Limpieza inicial (129 apps + ajustes, conserva GetApps) SIN compilar ART todavía:
 .\scripts\01_limpieza_y_optimizacion_hos4_eea_evonix.ps1 -SkipArtCompile
 
 # 1B. Igual que arriba, eliminando también GetApps (com.xiaomi.mipicks):
@@ -104,25 +104,37 @@ Script CLI subyacente: **[01_limpieza_y_optimizacion_hos4_eea_evonix.ps1](script
 # 2. Paso 7 / Sección 2.1 (opcional, solo si instalaste HyperOS 4 Rust Launcher Mod en un POCO):
 .\scripts\01_limpieza_y_optimizacion_hos4_eea_evonix.ps1 -OnlyFixRustLauncherPoco
 
+# 2B. SOLO ROM Global (MI, ej. OS4.0.2.0.XOJMIXM — NO usar en EEA): restaurar Telefonia Xiaomi nativa y quitar Google:
+.\scripts\01_limpieza_y_optimizacion_hos4_eea_evonix.ps1 -OnlySwitchXiaomiTelephonyGlobal
+
+# 2C. Opcional (despues de actualizar XMSF/SecurityAdd/Galeria): eliminar solo GetApps sin tocar nada mas:
+.\scripts\01_limpieza_y_optimizacion_hos4_eea_evonix.ps1 -OnlyRemoveGetApps
+
 # 3. Paso 8 (al final, tras instalar todos tus módulos y apps personales — NO desinstala nada):
 .\scripts\01_limpieza_y_optimizacion_hos4_eea_evonix.ps1 -OnlyArtCompile -CompileUserApps
 
 # Otros parámetros opcionales disponibles (combinables entre sí):
-#   -RemoveGetApps            Elimina también GetApps (com.xiaomi.mipicks); por defecto se conserva
-#   -SkipExtraHos4            Omite los 9 paquetes adicionales de HOS4 EEA (conserva AICore, Android System Intelligence, Google Calendar, etc.)
-#   -SkipArtCompile           Omite la compilación ART speed de las apps core de sistema/interfaz
-#   -CompileUserApps          Compila también a ART speed todas las apps de usuario instaladas (-3)
-#   -OnlyArtCompile           Omite limpieza y ajustes; ejecuta únicamente la compilación ART speed
-#   -OnlyFixRustLauncherPoco  Parchea hyperos_rust_launcher_mod para POCO (system.prop + whiteout MiLauncherGlobal + FINDER_ACCESS)
-#   -Lang <es|en>             Idioma de salida en consola (es por defecto, en para ingles; disponible en scripts 00, 01 y 02)
-#   -Serial <id>              Especifica el dispositivo ADB si tienes más de uno conectado
+#   -RemoveGetApps                   Elimina también GetApps (com.xiaomi.mipicks) durante la limpieza completa; por defecto se conserva
+#   -SkipExtraHos4                   Omite los 9 paquetes adicionales de HOS4 EEA (conserva AICore, Android System Intelligence, Google Calendar, etc.)
+#   -SkipArtCompile                  Omite la compilación ART speed de las apps core de sistema/interfaz
+#   -CompileUserApps                 Compila también a ART speed todas las apps de usuario instaladas (-3)
+#   -OnlyArtCompile                  Omite limpieza y ajustes; ejecuta únicamente la compilación ART speed
+#   -OnlyFixRustLauncherPoco         Parchea hyperos_rust_launcher_mod para POCO (system.prop + whiteout MiLauncherGlobal + FINDER_ACCESS)
+#   -OnlySwitchXiaomiTelephonyGlobal Restaura Contactos/InCallUI/Mensajes Xiaomi de /product y quita Google (SOLO ROM Global MI, NO EEA)
+#   -OnlyRemoveGetApps               Elimina únicamente GetApps (com.xiaomi.mipicks) sin desinstalar nada más (opción G del menú)
+#   -Lang <es|en>                    Idioma de salida en consola (es por defecto, en para ingles; disponible en scripts 00, 01 y 02)
+#   -Serial <id>                     Especifica el dispositivo ADB si tienes más de uno conectado
 ```
 
-### 1.1. Revocaciones previas y bloqueo de OTA (`3` ajustes)
+### 1.1. Revocaciones previas, telemetría global y bloqueo OTA (`9` ajustes)
 
 | Comando / Ajuste aplicado | Valor | Qué hace y por qué se aplica |
 |---|---|---|
 | `settings put secure privacy_status_com.miui.msa.global 0` | `0` | Revoca la autorización de **MIUI System Ads (MSA)** antes de desinstalarlo, evitando que el sistema intente solicitar anuncios o registrar consentimiento activo. |
+| `settings put secure upload_log_pref 0` + `upload_debug_log_pref 0` | `0` | Desactiva el *Programa de experiencia de usuario* y el envío automático de logs de diagnóstico de Xiaomi. |
+| `settings put global multi_cb 0` | `0` | Desactiva *Uso y diagnóstico* de Google (envío de telemetría agregada del dispositivo). |
+| `settings put global send_action_app_error 0` | `0` | Evita que Android prepare y envíe reportes automáticos ante cierres o errores de aplicaciones. |
+| `settings put global wifi_scan_always_enabled 0` + `ble_scan_always_enabled 0` | `0` | Apaga el escaneo oculto continuo de redes Wi-Fi y balizas Bluetooth LE en segundo plano para ubicación incluso con las radios apagadas. |
 | `settings put secure miui_updater_enable 0` | `0` | Desactiva las comprobaciones automáticas del actualizador OTA de Xiaomi. |
 | `settings put global ota_disable_automatic_update 1` | `1` | Bloquea descargas/actualizaciones automáticas OTA en segundo plano (clave en teléfonos con root/kernel personalizado). |
 
@@ -130,7 +142,7 @@ Script CLI subyacente: **[01_limpieza_y_optimizacion_hos4_eea_evonix.ps1](script
 
 ---
 
-### 1.2. Apps preinstaladas en `/cust` y `/product/data-app/` eliminadas (`30`)
+### 1.2. Apps preinstaladas en `/cust` y `/product/data-app/` eliminadas (`31`)
 
 *(Se eliminan en la limpieza inicial para partir de cero; las comerciales se reinstalan limpias desde Play Store y las de `/product/data-app/` se pueden restaurar sin flashear ROM siguiendo la sección `5.1`.)*
 
@@ -160,7 +172,7 @@ Script CLI subyacente: **[01_limpieza_y_optimizacion_hos4_eea_evonix.ps1](script
 | Facebook | `com.facebook.katana` | Preinstalada de fábrica *(reinstalable limpia si la usas)* |
 | TikTok | `com.zhiliaoapp.musically` | Preinstalada de fábrica *(reinstalable limpia si la usas)* |
 
-#### Bloatware y utilidades en `/product/data-app/` (`12`)
+#### Bloatware y utilidades en `/product/data-app/` (`13`)
 | Nombre de la app | Nombre de paquete | Qué hace |
 |---|---|---|
 | POCO Community | `com.mi.global.pocobbs` | Foro/comunidad de POCO |
@@ -174,20 +186,22 @@ Script CLI subyacente: **[01_limpieza_y_optimizacion_hos4_eea_evonix.ps1](script
 | Clima (Weather) | `com.miui.weather2` | App del tiempo con contenido/sugerencias |
 | ShareMe (Mi Drop) | `com.xiaomi.midrop` | Transferencia local de archivos Xiaomi |
 | Escáner (Mi Scanner) | `com.xiaomi.scanner` | Escáner QR y documentos de Xiaomi |
-| Google News *(nuevo en EEA)* | `com.google.android.apps.magazines` | Lector de noticias de Google (`GoogleNews_arm64_xxhdpi`) |
+| Google News *(EEA)* | `com.google.android.apps.magazines` | Lector de noticias de Google (`GoogleNews_arm64_xxhdpi`) |
+| Mi Roaming / Virtual SIM *(Global)* | `com.miui.virtualsim` | SIM virtual / roaming internacional Xiaomi (`MIUIVirtualSim`) |
 
 *(Se **conservan** en `/product/data-app/`: Editor de Galería `com.miui.mediaeditor`, Calculadora `com.miui.calculator`, Reloj `com.android.deskclock`, Grabador de pantalla `com.miui.screenrecorder`, Grabadora de voz `com.android.soundrecorder` y Calendario Xiaomi `com.xiaomi.calendar`.)*
 
 ---
 
-### 1.3. Paquetes de sistema retirados por script (`97` base + `1` GetApps opcional = hasta `98`) y servicios MTK deshabilitados (`2`)
+### 1.3. Paquetes de sistema retirados por script (`98` base + `1` GetApps opcional = hasta `99`) y servicios MTK deshabilitados (`2`)
 
-#### Anuncios, telemetría, auto-instaladores y tests de fábrica (`17`)
+#### Anuncios, telemetría, auto-instaladores y tests de fábrica (`18`)
 | Nombre de la app / servicio | Nombre de paquete | Qué hace |
 |---|---|---|
 | MIUI System Ads (MSA) | `com.miui.msa.global` | Motor de anuncios del sistema en apps Xiaomi *(consumía ~184 MB RAM en reposo)* |
 | MIUI Analytics | `com.miui.analytics` | Recolección de analíticas y telemetría Xiaomi *(consumía ~148 MB RAM en reposo)* |
 | MiSight Service | `com.miui.misightservice` | Telemetría y diagnóstico interno de sistema |
+| MiuiAudioMonitor | `com.miui.audiomonitor` | Servicio de monitoreo y diagnóstico de audio en segundo plano con acceso a red |
 | Informe de errores (Bug Report) | `com.miui.bugreport` | Captura y envío de reportes de fallos Xiaomi |
 | Servicios y comentarios (Mi Service) | `com.miui.miservice` | Feedback y soporte Xiaomi en segundo plano |
 | Asistente de apps de terceros | `com.miui.thirdappassistant` | Seguimiento/promoción de apps de terceros |
@@ -312,8 +326,10 @@ Script CLI subyacente: **[01_limpieza_y_optimizacion_hos4_eea_evonix.ps1](script
 | Android System Intelligence | `com.google.android.as` | Subtítulos instantáneos (*Live Caption*), respuestas inteligentes en notificaciones y predicción de apps *(consumía ~215 MB RAM residente; no afecta Gboard, Autocompletar ni `com.google.android.tts`)* |
 | Private Compute Services | `com.google.android.as.oss` | Puente de red/modelos en segundo plano para `com.google.android.as` |
 
-#### Reemplazo opcional de Google Teléfono / Mensajes / Contactos (automático al instalar el módulo KSU de telefonía Xiaomi)
-*(**NO forma parte del script de limpieza.** Si deseas tener las apps de telefonía nativas de Xiaomi en HyperOS 4 EEA, instala el módulo `Xiaomi_Dialer_InCallUI_Messages_HOS4_EEA.zip` `v1.2-HOS4` — paso `7` / sección `2`: tras verificar al reiniciar que las 3 apps de Xiaomi cargaron bien, el propio módulo elimina automáticamente los `4` paquetes de Google/overlay, asigna los roles `DIALER`/`SMS` y los restaura automáticamente si lo desinstalas.)*
+#### Reemplazo opcional de Google Teléfono / Mensajes / Contactos (ROM Global nativa o módulo KSU en EEA)
+*(**NO forma parte de la limpieza automática.** Según tu región de ROM HyperOS 4, usa la vía que corresponde:)*
+* **HyperOS 4 Global (`MI`, ej. `OS4.0.2.0.XOJMIXM`) — *SOLO Global, NO EEA*:** los 3 APKs nativos de Xiaomi (`MIUIContactsTGlobal`, `InCallUI` y `MiuiMmsGlobal`) ya vienen incluidos en `/product/priv-app/` junto con sus `privapp-permissions` en `/product/etc/permissions/privapp-permissions-miext.xml`. Usa la **opción `T`** de **[HyperOS4_Menu.bat](HyperOS4_Menu.bat)** *(o `.\scripts\01_limpieza_y_optimizacion_hos4_eea_evonix.ps1 -OnlySwitchXiaomiTelephonyGlobal`)* para restaurarlos, fijar `DIALER`/`SMS` y retirar las `4` apps de Google **sin instalar ningún módulo KSU**. *(El script verifica automáticamente que la ROM **no** sea EEA y que los 3 APKs existan antes de desinstalar Google.)*
+* **HyperOS 4 EEA (`EU`, ej. `OS4.0.1.0.XOJEUXM`):** en EEA Xiaomi no incluye `MIUIContactsTGlobal` ni `InCallUI` en `/product/priv-app/`, así que debes instalar el módulo KSU `Xiaomi_Dialer_InCallUI_Messages_HOS4_EEA_v1.2-HOS4.zip` *(paso `7` / sección `2`: tras verificar al reiniciar que las 3 apps de Xiaomi cargaron bien, el propio módulo elimina automáticamente los `4` paquetes de Google/overlay, asigna `DIALER`/`SMS` y los restaura automáticamente si lo desinstalas).*
 
 | Acción | Nombre de la app | Nombre de paquete | Rol / Función |
 |---|---|---|---|
@@ -352,8 +368,8 @@ Script CLI subyacente: **[01_limpieza_y_optimizacion_hos4_eea_evonix.ps1](script
 | Xiaomi Push (XMSF) | `com.xiaomi.xmsf` | Framework de notificaciones push del sistema |
 | Galería, Plugin HOS4 y Editor | `com.miui.gallery`, `com.hyper.gallery.plugin`, `com.miui.mediaeditor` | Visor, plugin de HyperOS 4 y editor nativo de fotos/videos |
 | Cámara y CameraMind *(HOS4)* | `com.android.camera`, `com.xiaomi.cameramind` | Cámara nativa Xiaomi y motor IA de cámara *(quitar `cameramind` crashea Cámara)* |
-| Administrador de archivos y Calendario | `com.mi.android.globalFileexplorer`, `com.xiaomi.calendar` | Explorador de archivos y calendario nativo Xiaomi |
-| Telefonía activa y capa HyperPhone | `com.android.contacts`, `com.android.incallui`, `com.android.mms`, `com.mediatek.callrecorder`, `com.xiaomi.phone`, `com.xiaomi.incallui` | Suite nativa Xiaomi vía módulo KSU *(si no instalas el módulo KSU, conserva Teléfono/Mensajes/Contactos de Google)* |
+| Administrador de archivos, Calendario y Sync | `com.mi.android.globalFileexplorer`, `com.xiaomi.calendar`, `com.google.android.syncadapters.calendar` | Explorador de archivos, calendario nativo Xiaomi y sincronización de Google Calendar *(en Global `XOJMIXM`)* |
+| Telefonía activa y capa HyperPhone | `com.android.contacts`, `com.android.incallui`, `com.android.mms`, `com.mediatek.callrecorder`, `com.xiaomi.phone`, `com.xiaomi.incallui` | Suite nativa Xiaomi *(restaurada nativamente de `/product/priv-app/` vía **opción `T`** en Global `XOJMIXM`, o vía módulo KSU en EEA)* |
 | Android Developer Verifier *(Android 17)* | `com.google.android.verifier` | Servicio de verificación de APKs en Android 17 *(quitarlo con `pm uninstall` puede romper instalaciones externas; si prefieres neutralizarlo de forma segura junto a `SafetyCore` y `Key Verifier`, usa el módulo KSU opcional `#14` `HyperOS 4 Sorry Google Placeholders`)* |
 | Gboard y Gemini | `com.google.android.inputmethod.latin`, `com.google.android.apps.bard` | Teclado predeterminado y asistente en la nube |
 | WebView, GMS, Play Store | `com.google.android.webview`, `com.google.android.gms`, `com.android.vending` | Motor web (`150.0.7871.181`), Play Services y tienda oficial |
@@ -430,14 +446,28 @@ Script CLI subyacente: **[01_limpieza_y_optimizacion_hos4_eea_evonix.ps1](script
 | Comando / Configuración | Valor activo | Qué hace |
 |---|---|---|
 | `setprop persist.traced.enable 0` + `stop traced` + `stop traced_probes` | `0` (`stopped`) | Desactiva el daemon de trazado de rendimiento **Perfetto** (`traced` y `traced_probes`), que solo sirve para perfiles de desarrolladores y consume memoria/CPU en segundo plano de forma innecesaria. |
+| `setprop persist.sys.misight.detectswtich 0` + `ue_mode off` + `stop misight` | `0` / `off` (`stopped`) | Detiene el daemon nativo de eventos/diagnóstico **MiSight** (`/system_ext/bin/misight`) y lo mantiene detenido en cada arranque desde `/data/adb/service.d/block_pai_hos4.sh` para evitar recolección de métricas locales continuas. |
 | `settings put system power_center_5g_save_mode 0` | `0` | Desactiva el modo de ahorro agresivo de 5G de HyperOS para evitar que baje innecesariamente de 5G a 4G cuando hay cobertura. |
-| Guardián PAI (`/data/adb/service.d/block_pai_hos4.sh`) + `pai_selection_page_complete = 1` | Activo | Retira cualquier actualización de **Play Auto Installs** (`android.autoinstalls.config.Xiaomi.model`) que Google Play Store intente reactivar en `/data/app/` al iniciar sesión, sin añadir montajes en `/proc/mounts` (100 % compatible con SUSFS y reversible con el script `02`). |
+| Guardián de arranque (`/data/adb/service.d/block_pai_hos4.sh`) + `pai_selection_page_complete = 1` + `send_action_app_error = 0` | Activo | Retira cualquier actualización de **Play Auto Installs** (`android.autoinstalls.config.Xiaomi.model`) que Google Play Store intente reactivar en `/data/app/` al iniciar sesión y reaplica en cada arranque `stop misight` + `send_action_app_error = 0` *(porque `init.misight.rc` y Android los restablecen al reiniciar)*, sin añadir montajes en `/proc/mounts` (100 % compatible con SUSFS y reversible con el script `02`). |
 | `cmd package compile -m speed -f <paquete>` | `speed` | Compila por adelantado (**AOT**) todo el código DEX de la app a código nativo `arm64`. Reduce la carga de CPU, evita compilación JIT al vuelo y mejora la fluidez de aperturas y animaciones. |
 
 ### 3.2. Cobertura verificada de compilación ART `speed` (post-módulos y apps)
 * **Cuándo ejecutarla:** una vez instalados tus módulos/mods definitivos y todas tus apps personales, ejecuta la **opción `5`** en **[HyperOS4_Menu.bat](HyperOS4_Menu.bat)** *(o `.\scripts\01_limpieza_y_optimizacion_hos4_eea_evonix.ps1 -OnlyArtCompile -CompileUserApps`)*. No vuelve a desinstalar nada ni requiere reinicio.
 * **`16 / 16` apps core con código DEX verificadas en `arm64: [status=speed]` (`18 / 18` procesadas, `0` fallos):** `miui.systemui.plugin` (Centro de Control), `com.android.systemui` (SystemUI), `com.android.settings` (Ajustes), `com.miui.securitycenter` (Seguridad), `com.miui.securityadd` (Game Turbo), `com.google.android.packageinstaller` (Instalador), `com.hyper.gallery.plugin` (Plugin Galería HOS4), `com.android.camera` (Cámara), `com.android.contacts` (Teléfono/Contactos Xiaomi), `com.android.incallui` (Llamadas Xiaomi), `com.android.mms` (Mensajes Xiaomi), `com.miui.miwallpaper` (Fondos), `com.mi.android.globalFileexplorer` (Archivos), `com.google.android.inputmethod.latin` (Gboard), `com.xiaomi.calendar` (Calendario) y `com.miui.home.kashi.ext` (HyperLauncherExt) *(las otras `2` presentes — `com.miui.home` Rust/Flutter y `com.miui.gallery` — no tienen código DEX que compilar; el script contempla `23` candidatas y omite automáticamente las no presentes)*.
 * **`38 / 38` apps de usuario con código DEX verificadas en `arm64: [status=speed]` (`40 / 40` procesadas, `0` fallos):** todas las apps personales y juegos instalados *(los `2` paquetes auxiliares de Google sin código DEX — `com.google.android.contactkeys` y `com.google.android.safetycore` — no requieren compilación OAT)*.
+
+### 3.3. Privacidad adicional recomendada: ID publicitario, DNS Privado y ajustes internos
+
+El debloat de paquetes + ajustes globales de la sección `1.1` cierra la gran mayoría de la telemetría de Xiaomi y Google. Para cerrar también los SDKs embebidos dentro de apps conservadas (`miadsdk`, `AdMob`, `OneTrack`, `Firebase`) y rastreadores de apps de terceros, aplica estos 3 pasos complementarios:
+
+1. **Eliminar el ID de publicidad de Google:** ve a *Ajustes → Google → Todos los servicios → Anuncios* y pulsa **Eliminar ID de publicidad** *(evita el perfilado publicitario cruzado entre apps de terceros)*.
+2. **Activar DNS Privado (`DoT`) a nivel de sistema:** ve a *Ajustes → Más opciones de conectividad → DNS privado* y usa un perfil con listas **`DNS-NATIVE`** *(por ejemplo **uBlockDNS** o **NextDNS** con `HaGeZi Multi PRO` + `HaGeZi Threat Intelligence Feed` + `HaGeZi NRD 7 Day` + `HaGeZi Pop-Up Ads`, o `dns.adguard-dns.com`)*. Bloquea dominios de anuncios y telemetría en todo el sistema con `0 %` consumo extra de batería.
+3. **Limpieza opcional si usas `NewUI Package Installer V3` y apps stock de Xiaomi:**
+   * Dentro de **Archivos**, **Seguridad** y **Temas**, desactiva las opciones de *Recibir recomendaciones / Anuncios personalizados* en sus ajustes internos.
+   * Si instalaste el módulo `NewUI Package Installer V3` (`com.google.android.packageinstaller`), el instalador original de Xiaomi queda redundante con SDKs de OneTrack/Firebase activos; puedes retirarlo opcionalmente tras verificar que el nuevo instalador responde por defecto:
+     ```powershell
+     adb shell "su -c 'pm uninstall-system-updates com.miui.global.packageinstaller; pm uninstall --user 0 com.miui.global.packageinstaller'"
+     ```
 
 ---
 
@@ -455,7 +485,10 @@ Script CLI subyacente: **[01_limpieza_y_optimizacion_hos4_eea_evonix.ps1](script
   * `privacy_status_msa = 0`, `miui_updater_enable = 0`, `ota_disable_automatic_update = 1`, `traced = stopped`, `traced_probes = stopped`, `power_center_5g_save_mode = 0`, `preferred_network_mode = 33,33`.
   * **Launcher y mods activos:** **`HOME = com.miui.home`** (`RELEASE-8.01.02.9258-261013-11132207-R`, `ro.miui.product.home = com.miui.home`, `/product/priv-app/MiLauncherGlobal` oculto por whiteout, `HyperLauncherExt 3.9` activo) · **`Security Center`** (`13.8.0-261020.0.1`) · **`SystemUI Plugin`** (`18.3.2.34.0`) · **`Package Installer`** (`17-15544436`, `targetSdk 37`).
   * **Telefonía y componentes base:** **`DIALER = com.android.contacts`** (`18.30.00.75`), **`InCallUI`** (`40.01.64`), **`SMS = com.android.mms`** (`18.0.0.54-gl`), **`CallRecorderService`** (`com.mediatek.callrecorder`), `IME = Gboard`, `WebView = 150.0.7871.181`.
-  * **Compilación ART `speed` completada (`0` fallos):** **`16 / 16`** apps core con DEX (`18 / 18` procesadas; `com.miui.home` Rust/Flutter y `com.miui.gallery` sin DEX) + **`38 / 38`** apps de usuario con DEX (`40 / 40` procesadas; `2` paquetes auxiliares sin DEX) verificadas en **`arm64: [status=speed]`**.
+  * **ART `speed` completada (`0` fallos):** **`16 / 16`** apps core con DEX (`18 / 18` procesadas; `com.miui.home` Rust/Flutter y `com.miui.gallery` sin DEX) + **`38 / 38`** apps de usuario con DEX (`40 / 40` procesadas; `2` paquetes auxiliares sin DEX) verificadas en **`arm64: [status=speed]`**.
+* **Verificación adicional en HyperOS 4.0.2.0 Global (`OS4.0.2.0.XOJMIXM`, `rodin_global`):**
+  * **Compatibilidad confirmada:** `6.6.144-EVONIX-HOS-V4.6.1`, KernelSU Next `v3.4.2`, Hybrid Mount `6.2.6`, `SELinux Enforcing`, `hyperos.rustruntime.v5`, runtime/firma de launcher y todos los módulos propios de HyperOS 4 (`Visual Unlock v1.1`, `90Hz Unlock v1.0`, `5 Notification Icons v1.0`, `Sorry Google Placeholders v1.0`, `Official Launcher v1.0` y `Rust Launcher Mod v1.4 POCO Fix`).
+  * **Limpieza, telefonía nativa y estabilidad:** **`127` paquetes retirados** (incluido `com.miui.virtualsim`, conservando GetApps para actualizar apps del sistema y `com.google.android.syncadapters.calendar`), **`2` servicios MTK de voz deshabilitados**, **`9/9` ajustes de privacidad/OTA aplicados**, **`traced` y `misight` detenidos + `send_action_app_error=0` persistentes vía `service.d`**, **telefonía nativa Xiaomi restaurada sin módulo KSU** (`DIALER=com.android.contacts`, `InCallUI 40.01.63`, `SMS=com.android.mms 18.0.0.54-gl`, `CallRecorderService`), **`7.88 GB` RAM disponibles**, **`10.60 GB` ZRAM libre (`3.33×`)**, **`120.00 Hz`**, **`0` crashes**, **`0` tombstones**, **`0` ANRs** y **`0` wakelocks activos**.
 
 ---
 
@@ -499,7 +532,7 @@ Según el tipo de paquete eliminado, usa el método correspondiente *(no necesit
 
 ### 5.2. Revertir ajustes, módulos y compilación ART
 
-* **Revertir ajustes de sistema, 5G y bloqueo PAI (sección `3`: `traced`, ahorro 5G y `/data/adb/service.d/block_pai_hos4.sh`):** ejecutar **[02_revertir_optimizaciones_hos4_eea.ps1](scripts/02_revertir_optimizaciones_hos4_eea.ps1)** y reiniciar *(este script no revierte las revocaciones de privacidad ni el bloqueo OTA de la sección `1.1`)*.
+* **Revertir ajustes de sistema, 5G y bloqueo PAI (sección `3`: `traced`, `misight`, ahorro 5G y `/data/adb/service.d/block_pai_hos4.sh`):** ejecutar **[02_revertir_optimizaciones_hos4_eea.ps1](scripts/02_revertir_optimizaciones_hos4_eea.ps1)** y reiniciar *(este script no revierte las revocaciones de privacidad globales ni el bloqueo OTA de la sección `1.1`)*.
 * **Desactivar o quitar cualquier módulo KSU:** desde **KernelSU Next → Módulos** y reiniciar.
 * **Restablecer compilación ART de una app (vuelve al perfil estándar de Android):**
   ```powershell

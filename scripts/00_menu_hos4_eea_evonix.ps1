@@ -148,8 +148,8 @@ function Show-Header {
     param([object]$Status)
     try { Clear-Host } catch {}
     Write-Host "+======================================================================+" -ForegroundColor Cyan
-    Write-Host "|   HyperOS 4 EEA (OS4.0.1.0 / Android 17) + Kernel EVONIX 4.6.1       |" -ForegroundColor Cyan
-    Write-Host (T "|   Menu Interactivo - POCO X7 Pro (rodin_eea)                         |" "|   Interactive Menu - POCO X7 Pro (rodin_eea)                         |") -ForegroundColor Cyan
+    Write-Host "|   HyperOS 4 Global/EEA (OS4.0.2.0 / OS4.0.1.0) + EVONIX 4.6.1        |" -ForegroundColor Cyan
+    Write-Host (T "|   Menu Interactivo - POCO X7 Pro (rodin_global / rodin_eea)          |" "|   Interactive Menu - POCO X7 Pro (rodin_global / rodin_eea)          |") -ForegroundColor Cyan
     Write-Host "+======================================================================+" -ForegroundColor Cyan
 
     Write-Host "  ADB: " -NoNewline -ForegroundColor Gray
@@ -174,7 +174,9 @@ function Invoke-Script01 {
         [switch]$SkipArtCompile,
         [switch]$OnlyArtCompile,
         [switch]$CompileUserApps,
-        [switch]$OnlyFixRustLauncherPoco
+        [switch]$OnlyFixRustLauncherPoco,
+        [switch]$OnlySwitchXiaomiTelephonyGlobal,
+        [switch]$OnlyRemoveGetApps
     )
     if (-not (Test-Path $script:Script01)) {
         Write-Host (T "ERROR: No se encontro el script: $($script:Script01)" "ERROR: Script not found: $($script:Script01)") -ForegroundColor Red
@@ -183,13 +185,15 @@ function Invoke-Script01 {
     if (-not (Assert-Ready -RequireRoot)) { return }
 
     $params = @{ Lang = $script:CurrentLang }
-    if ($script:SelectedSerial)   { $params["Serial"] = $script:SelectedSerial }
-    if ($SkipExtraHos4)           { $params["SkipExtraHos4"] = $true }
-    if ($RemoveGetApps)           { $params["RemoveGetApps"] = $true }
-    if ($SkipArtCompile)          { $params["SkipArtCompile"] = $true }
-    if ($OnlyArtCompile)          { $params["OnlyArtCompile"] = $true }
-    if ($CompileUserApps)         { $params["CompileUserApps"] = $true }
-    if ($OnlyFixRustLauncherPoco) { $params["OnlyFixRustLauncherPoco"] = $true }
+    if ($script:SelectedSerial)             { $params["Serial"] = $script:SelectedSerial }
+    if ($SkipExtraHos4)                     { $params["SkipExtraHos4"] = $true }
+    if ($RemoveGetApps)                     { $params["RemoveGetApps"] = $true }
+    if ($SkipArtCompile)                    { $params["SkipArtCompile"] = $true }
+    if ($OnlyArtCompile)                    { $params["OnlyArtCompile"] = $true }
+    if ($CompileUserApps)                   { $params["CompileUserApps"] = $true }
+    if ($OnlyFixRustLauncherPoco)           { $params["OnlyFixRustLauncherPoco"] = $true }
+    if ($OnlySwitchXiaomiTelephonyGlobal)   { $params["OnlySwitchXiaomiTelephonyGlobal"] = $true }
+    if ($OnlyRemoveGetApps)                 { $params["OnlyRemoveGetApps"] = $true }
 
     Write-Host ""
     & $script:Script01 @params
@@ -223,6 +227,7 @@ if [ "$DIAG_LANG" = "en" ]; then
   echo "Kernel       : $(uname -r)"
   echo "SELinux      : $(getenforce 2>/dev/null || echo unknown) | VBoot=$(getprop ro.boot.verifiedbootstate) | Lock=$(getprop ro.boot.flash.locked)"
   echo "traced       : persist.traced.enable=$(getprop persist.traced.enable) | service=$(getprop init.svc.traced)"
+  echo "misight      : persist.sys.misight.detectswtich=$(getprop persist.sys.misight.detectswtich) | ue_mode=$(getprop persist.sys.misight.ue_mode) | service=$(getprop init.svc.misight)"
   echo "5G Saver     : power_center_5g_save_mode=$(settings get system power_center_5g_save_mode)"
   echo "PAI Guard    : $(if [ -x /data/adb/service.d/block_pai_hos4.sh ]; then echo ACTIVE; else echo NO; fi) | PAI_installed=$(if pm path android.autoinstalls.config.Xiaomi.model >/dev/null 2>&1; then echo YES; else echo NO; fi)"
   echo "I/O & Net    : io=$(cat /sys/block/sda/queue/scheduler 2>/dev/null) | tcp=$(cat /proc/sys/net/ipv4/tcp_congestion_control 2>/dev/null)"
@@ -257,6 +262,7 @@ else
   echo "Kernel       : $(uname -r)"
   echo "SELinux      : $(getenforce 2>/dev/null || echo desconocido) | VBoot=$(getprop ro.boot.verifiedbootstate) | Lock=$(getprop ro.boot.flash.locked)"
   echo "traced       : persist.traced.enable=$(getprop persist.traced.enable) | servicio=$(getprop init.svc.traced)"
+  echo "misight      : persist.sys.misight.detectswtich=$(getprop persist.sys.misight.detectswtich) | ue_mode=$(getprop persist.sys.misight.ue_mode) | servicio=$(getprop init.svc.misight)"
   echo "Ahorro 5G    : power_center_5g_save_mode=$(settings get system power_center_5g_save_mode)"
   echo "Bloqueo PAI  : $(if [ -x /data/adb/service.d/block_pai_hos4.sh ]; then echo ACTIVO; else echo NO; fi) | PAI_installed=$(if pm path android.autoinstalls.config.Xiaomi.model >/dev/null 2>&1; then echo SI; else echo NO; fi)"
   echo "I/O y Red    : io=$(cat /sys/block/sda/queue/scheduler 2>/dev/null) | tcp=$(cat /proc/sys/net/ipv4/tcp_congestion_control 2>/dev/null)"
@@ -461,13 +467,17 @@ while ($true) {
     Show-Header -Status $status
 
     Write-Host ""
-    Write-Host (T " [PASO 1: LIMPIEZA INICIAL - HYPEROS 4 EEA]" " [STEP 1: INITIAL DEBLOAT - HYPEROS 4 EEA]") -ForegroundColor Yellow
-    Write-Host (T "  1) Limpieza completa (127 apps + GetApps opcional) + Ajustes SIN ART" "  1) Full debloat (127 apps + optional GetApps) + Tweaks WITHOUT ART")
+    Write-Host (T " [PASO 1: LIMPIEZA INICIAL - HYPEROS 4 GLOBAL / EEA]" " [STEP 1: INITIAL DEBLOAT - HYPEROS 4 GLOBAL / EEA]") -ForegroundColor Yellow
+    Write-Host (T "  1) Limpieza completa (129 apps + GetApps opcional) + Ajustes SIN ART" "  1) Full debloat (129 apps + optional GetApps) + Tweaks WITHOUT ART")
     Write-Host (T "     (Recomendado primero, antes de instalar modulos KSU y tus apps)" "     (Recommended first, before installing KSU modules and your apps)") -ForegroundColor DarkGray
-    Write-Host (T "  2) Limpieza completa (127 apps + GetApps opcional) + Ajustes + ART core" "  2) Full debloat (127 apps + optional GetApps) + Tweaks + Core ART")
+    Write-Host (T "  2) Limpieza completa (129 apps + GetApps opcional) + Ajustes + ART core" "  2) Full debloat (129 apps + optional GetApps) + Tweaks + Core ART")
     Write-Host (T "     (Si no vas a instalar modulos KSU despues)" "     (If you are not installing KSU modules afterwards)") -ForegroundColor DarkGray
-    Write-Host (T "  3) Limpieza base sin Bloque 4 HOS4 (118 apps + GetApps opcional) + ART" "  3) Base debloat without Block 4 HOS4 (118 apps + optional GetApps) + ART")
+    Write-Host (T "  3) Limpieza base sin Bloque 4 HOS4 (120 apps + GetApps opcional) + ART" "  3) Base debloat without Block 4 HOS4 (120 apps + optional GetApps) + ART")
     Write-Host (T "     (Conserva AICore, Android System Intelligence, Google Calendar, YGPS, etc.)" "     (Keeps AICore, Android System Intelligence, Google Calendar, YGPS, etc.)") -ForegroundColor DarkGray
+    Write-Host (T "  T) Restaurar Telefonia Xiaomi y eliminar Google (SOLO ROM GLOBAL MI, NO EEA)" "  T) Restore Xiaomi Telephony & remove Google (GLOBAL MI ROM ONLY, NOT EEA)")
+    Write-Host (T "     (Restaura MiuiContacts/InCallUI/Messages de /product sin modulo KSU)" "     (Restores stock /product MiuiContacts/InCallUI/Messages without a KSU module)") -ForegroundColor DarkGray
+    Write-Host (T "  G) Eliminar solo GetApps (com.xiaomi.mipicks) tras actualizar apps del sistema" "  G) Remove GetApps only (com.xiaomi.mipicks) after updating system apps")
+    Write-Host (T "     (NO desinstala ninguna otra app; reversible con opcion 7)" "     (Uninstalls NOTHING else; reversible via option 7)") -ForegroundColor DarkGray
     Write-Host ""
     Write-Host (T " [PASO 2: POST-MODULOS KSU Y COMPILACION ART SPEED FINAL]" " [STEP 2: POST-KSU MODULES & FINAL ART SPEED COMPILATION]") -ForegroundColor Cyan
     Write-Host (T "  4) Arreglar HyperOS 4 Rust Launcher Mod para POCO (hyperos_rust_launcher_mod)" "  4) Fix HyperOS 4 Rust Launcher Mod for POCO (hyperos_rust_launcher_mod)")
@@ -478,7 +488,7 @@ while ($true) {
     Write-Host ""
     Write-Host (T " [RESTAURACION, REVERSION Y DIAGNOSTICO]" " [RESTORE, REVERT & DIAGNOSTICS]") -ForegroundColor Green
     Write-Host (T "  7) Restaurar apps desinstaladas / servicios MTK / restablecer ART" "  7) Restore uninstalled apps / MTK services / reset ART")
-    Write-Host (T "  8) Revertir ajustes de sistema, 5G y bloqueo PAI (traced, 5G y service.d) a stock" "  8) Revert system, 5G & PAI guard tweaks (traced, 5G & service.d) to stock")
+    Write-Host (T "  8) Revertir ajustes de sistema, 5G y bloqueo PAI (traced, misight, 5G y service.d) a stock" "  8) Revert system, 5G & PAI guard tweaks (traced, misight, 5G & service.d) to stock")
     Write-Host (T "  9) Ver estado actual del dispositivo (ROM, kernel, modulos, roles, MTK)" "  9) View current device status (ROM, kernel, modules, roles, MTK)")
     Write-Host (T "  D) Seleccionar dispositivo ADB (si hay mas de uno conectado)" "  D) Select ADB device (if more than one is connected)")
     Write-Host (T "  R) Actualizar estado de conexion ADB / Root" "  R) Refresh ADB / Root connection status")
@@ -496,7 +506,7 @@ while ($true) {
     switch ($choice.ToUpperInvariant()) {
         "1" {
             Write-Host ""
-            Write-Host (T "ATENCION: Eliminara 127 apps (incluyendo Chrome, Mi Browser, Gmail, Maps," "WARNING: This will remove 127 apps (including Chrome, Mi Browser, Gmail, Maps,") -ForegroundColor Yellow
+            Write-Host (T "ATENCION: Eliminara 129 apps (incluyendo Chrome, Mi Browser, Gmail, Maps," "WARNING: This will remove 129 apps (including Chrome, Mi Browser, Gmail, Maps,") -ForegroundColor Yellow
             Write-Host (T "YouTube, Fotos, Google News, Google Calendar, Android System Intelligence" "YouTube, Photos, Google News, Google Calendar, Android System Intelligence,") -ForegroundColor Yellow
             Write-Host (T "y apps comerciales) y aplicara los ajustes dejando ART para despues." "and commercial apps) and apply tweaks while leaving ART for later.") -ForegroundColor Yellow
             if (Confirm-Action (T "Deseas ejecutar la limpieza completa SIN compilar ART? (S/N)" "Run full debloat WITHOUT compiling ART? (Y/N)")) {
@@ -509,7 +519,7 @@ while ($true) {
         }
         "2" {
             Write-Host ""
-            Write-Host (T "ATENCION: Eliminara 127 apps (incluyendo Chrome, Mi Browser, Gmail, Maps," "WARNING: This will remove 127 apps (including Chrome, Mi Browser, Gmail, Maps,") -ForegroundColor Yellow
+            Write-Host (T "ATENCION: Eliminara 129 apps (incluyendo Chrome, Mi Browser, Gmail, Maps," "WARNING: This will remove 129 apps (including Chrome, Mi Browser, Gmail, Maps,") -ForegroundColor Yellow
             Write-Host (T "YouTube, Fotos, Google News, Google Calendar, Android System Intelligence" "YouTube, Photos, Google News, Google Calendar, Android System Intelligence,") -ForegroundColor Yellow
             Write-Host (T "y apps comerciales) y compilara ART speed en apps core. Telefono/Mensajes Google se conservan." "and commercial apps) and compile ART speed on core apps. Google Phone/Messages are kept.") -ForegroundColor Yellow
             if (Confirm-Action (T "Deseas ejecutar la limpieza completa + ART core? (S/N)" "Run full debloat + core ART? (Y/N)")) {
@@ -522,9 +532,9 @@ while ($true) {
         }
         "3" {
             Write-Host ""
-            Write-Host (T "ATENCION: Eliminara 118 apps (bloques base, omitiendo los 9 paquetes extra" "WARNING: This will remove 118 apps (base blocks, skipping the 9 extra HOS4 EEA") -ForegroundColor Yellow
+            Write-Host (T "ATENCION: Eliminara 120 apps (bloques base, omitiendo los 9 paquetes extra" "WARNING: This will remove 120 apps (base blocks, skipping the 9 extra HOS4 EEA") -ForegroundColor Yellow
             Write-Host (T "de HOS4 EEA como AICore, Android System Intelligence y Google Calendar) y compilara ART." "packages such as AICore, Android System Intelligence, and Google Calendar) and compile ART.") -ForegroundColor Yellow
-            if (Confirm-Action (T "Deseas ejecutar la limpieza base (118 apps) + ART core? (S/N)" "Run base debloat (118 apps) + core ART? (Y/N)")) {
+            if (Confirm-Action (T "Deseas ejecutar la limpieza base (120 apps) + ART core? (S/N)" "Run base debloat (120 apps) + core ART? (Y/N)")) {
                 $rmGetApps = Confirm-Action $getAppsPrompt
                 if ($rmGetApps) { Invoke-Script01 -SkipExtraHos4 -RemoveGetApps } else { Invoke-Script01 -SkipExtraHos4 }
             } else {
@@ -560,8 +570,8 @@ while ($true) {
         }
         "8" {
             Write-Host ""
-            Write-Host (T "Esta opcion restaurara persist.traced.enable=1, eliminara power_center_5g_save_mode" "This option will restore persist.traced.enable=1, delete power_center_5g_save_mode,") -ForegroundColor Yellow
-            Write-Host (T "y retirara el guardian de bloqueo PAI (/data/adb/service.d/block_pai_hos4.sh)." "and remove the PAI guard (/data/adb/service.d/block_pai_hos4.sh).") -ForegroundColor Yellow
+            Write-Host (T "Esta opcion restaurara persist.traced.enable=1, persist.sys.misight.detectswtich=1," "This option will restore persist.traced.enable=1, persist.sys.misight.detectswtich=1,") -ForegroundColor Yellow
+            Write-Host (T "eliminara power_center_5g_save_mode y retirara el guardian PAI (/data/adb/service.d/block_pai_hos4.sh)." "delete power_center_5g_save_mode, and remove the PAI guard (/data/adb/service.d/block_pai_hos4.sh).") -ForegroundColor Yellow
             if (Confirm-Action (T "Deseas revertir estos ajustes a valores stock? (S/N)" "Revert these tweaks back to stock values? (Y/N)")) {
                 Invoke-Script02
             } else {
@@ -571,6 +581,29 @@ while ($true) {
         }
         "9" {
             Show-DeviceDiagnostics
+            Pause-Return
+        }
+        "T" {
+            Write-Host ""
+            Write-Host (T "AVISO IMPORTANTE: Esta opcion es SOLO PARA ROM GLOBAL (MI, ej. OS4.0.2.0.XOJMIXM), NO PARA EEA (EU)." "IMPORTANT NOTICE: This option is ONLY FOR GLOBAL (MI, e.g. OS4.0.2.0.XOJMIXM) ROMs, NOT EEA (EU).") -ForegroundColor Yellow
+            Write-Host (T "  - En EEA, Telefono/InCallUI de Xiaomi NO vienen en /product: usa el modulo KSU Xiaomi_Dialer_InCallUI_Messages_HOS4_EEA." "  - On EEA, Xiaomi Phone/InCallUI are NOT shipped in /product: use the KSU module Xiaomi_Dialer_InCallUI_Messages_HOS4_EEA.") -ForegroundColor Yellow
+            Write-Host (T "  - En Global verificara que los 3 APKs existan antes de retirar Dialer/Messages/Contacts de Google." "  - On Global it will verify all 3 stock APKs exist before removing Google Dialer/Messages/Contacts.") -ForegroundColor Yellow
+            if (Confirm-Action (T "Ejecutar restauracion de Telefonia Xiaomi (solo Global, no EEA)? (S/N)" "Run Xiaomi Telephony restore (Global only, not EEA)? (Y/N)")) {
+                Invoke-Script01 -OnlySwitchXiaomiTelephonyGlobal
+            } else {
+                Write-Host $cancelMsg -ForegroundColor Gray
+            }
+            Pause-Return
+        }
+        "G" {
+            Write-Host ""
+            Write-Host (T "Esta opcion eliminara unicamente GetApps (com.xiaomi.mipicks) y sus actualizaciones." "This option will remove only GetApps (com.xiaomi.mipicks) and its updates.") -ForegroundColor Yellow
+            Write-Host (T "Util tras actualizar XMSF/SecurityAdd/Galeria; no toca ninguna otra app y es reversible con la opcion 7." "Useful after updating XMSF/SecurityAdd/Gallery; touches no other app and is reversible via option 7.") -ForegroundColor Gray
+            if (Confirm-Action (T "Deseas eliminar GetApps (com.xiaomi.mipicks)? (S/N)" "Do you want to remove GetApps (com.xiaomi.mipicks)? (Y/N)")) {
+                Invoke-Script01 -OnlyRemoveGetApps
+            } else {
+                Write-Host $cancelMsg -ForegroundColor Gray
+            }
             Pause-Return
         }
         "D" {
@@ -590,7 +623,7 @@ while ($true) {
         }
         default {
             Write-Host ""
-            Write-Host (T "Opcion no valida. Elige una opcion del menu (0-9, D, R o L)." "Invalid option. Choose a menu option (0-9, D, R, or L).") -ForegroundColor Yellow
+            Write-Host (T "Opcion no valida. Elige una opcion del menu (0-9, T, G, D, R o L)." "Invalid option. Choose a menu option (0-9, T, G, D, R, or L).") -ForegroundColor Yellow
             Pause-Return
         }
     }

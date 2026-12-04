@@ -1,11 +1,11 @@
 @echo off
-title HyperOS 4 EEA + EVONIX 4.6.1 - POCO X7 Pro
+title HyperOS 4 Global / EEA + EVONIX 4.6.1 - POCO X7 Pro
 cd /d "%~dp0"
 
 :choose_lang
 cls
 echo ========================================================================
-echo   HyperOS 4 EEA (OS4.0.1.0 / Android 17) + EVONIX 4.6.1 - POCO X7 Pro
+echo   HyperOS 4 Global / EEA (OS4.0.2.0 / OS4.0.1.0, Android 17) + EVONIX 4.6.1
 echo ========================================================================
 echo.
 echo   Select language / Selecciona el idioma:
@@ -26,12 +26,12 @@ goto choose_lang
 
 :lang_es
 set "MENU_LANG=es"
-title HyperOS 4 EEA + EVONIX 4.6.1 - Menu Interactivo (POCO X7 Pro)
+title HyperOS 4 Global / EEA + EVONIX 4.6.1 - Menu Interactivo (POCO X7 Pro)
 goto run_menu
 
 :lang_en
 set "MENU_LANG=en"
-title HyperOS 4 EEA + EVONIX 4.6.1 - Interactive Menu (POCO X7 Pro)
+title HyperOS 4 Global / EEA + EVONIX 4.6.1 - Interactive Menu (POCO X7 Pro)
 goto run_menu
 
 :run_menu
