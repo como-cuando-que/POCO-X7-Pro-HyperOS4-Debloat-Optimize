@@ -9,7 +9,9 @@ param(
     [switch]$CompileUserApps,
     [switch]$OnlyFixRustLauncherPoco,
     [switch]$OnlySwitchXiaomiTelephonyGlobal,
-    [switch]$OnlyRemoveGetApps
+    [switch]$OnlyRemoveGetApps,
+    [switch]$OnlyEnableAdbUsbSecurity,
+    [switch]$OnlyRemoveMiuiInstaller
 )
 
 $isEn = ($Lang -eq "en")
@@ -18,9 +20,9 @@ function T { param([string]$Es, [string]$En) if ($isEn) { return $En } return $E
 $adbArgs = @()
 if ($Serial) { $adbArgs += @("-s", $Serial) }
 
-$onlyCount = @($OnlyArtCompile, $OnlyFixRustLauncherPoco, $OnlySwitchXiaomiTelephonyGlobal, $OnlyRemoveGetApps | Where-Object { $_ }).Count
+$onlyCount = @($OnlyArtCompile, $OnlyFixRustLauncherPoco, $OnlySwitchXiaomiTelephonyGlobal, $OnlyRemoveGetApps, $OnlyEnableAdbUsbSecurity, $OnlyRemoveMiuiInstaller | Where-Object { $_ }).Count
 if ($onlyCount -gt 1) {
-    Write-Host (T "ERROR: No combines -OnlyArtCompile, -OnlyFixRustLauncherPoco, -OnlySwitchXiaomiTelephonyGlobal y -OnlyRemoveGetApps en la misma ejecucion." "ERROR: Do not combine -OnlyArtCompile, -OnlyFixRustLauncherPoco, -OnlySwitchXiaomiTelephonyGlobal, and -OnlyRemoveGetApps in the same run.") -ForegroundColor Red
+    Write-Host (T "ERROR: No combines -OnlyArtCompile, -OnlyFixRustLauncherPoco, -OnlySwitchXiaomiTelephonyGlobal, -OnlyRemoveGetApps, -OnlyEnableAdbUsbSecurity y -OnlyRemoveMiuiInstaller en la misma ejecucion." "ERROR: Do not combine -OnlyArtCompile, -OnlyFixRustLauncherPoco, -OnlySwitchXiaomiTelephonyGlobal, -OnlyRemoveGetApps, -OnlyEnableAdbUsbSecurity, and -OnlyRemoveMiuiInstaller in the same run.") -ForegroundColor Red
     exit 1
 }
 
@@ -34,9 +36,11 @@ if (-not (Get-Command adb -ErrorAction SilentlyContinue)) {
     exit 1
 }
 
-$adbState = (& adb @adbArgs get-state 2>&1) -join "`n"
-if ($LASTEXITCODE -ne 0 -or $adbState.Trim() -ne "device") {
-    Write-Host (T "ERROR: No hay un dispositivo ADB autorizado conectado ($($adbState.Trim()))." "ERROR: No authorized ADB device connected ($($adbState.Trim())).") -ForegroundColor Red
+& adb start-server 2>$null | Out-Null
+$adbStateLines = @(& adb @adbArgs get-state 2>&1 | ForEach-Object { $_.ToString().Trim() } | Where-Object { $_ -and $_ -notmatch '^\*' })
+$adbStateLast = if ($adbStateLines.Count -gt 0) { $adbStateLines[-1] } else { "" }
+if ($LASTEXITCODE -ne 0 -or $adbStateLast -ne "device") {
+    Write-Host (T "ERROR: No hay un dispositivo ADB autorizado conectado ($adbStateLast)." "ERROR: No authorized ADB device connected ($adbStateLast).") -ForegroundColor Red
     Write-Host (T "Activa Depuracion USB y verifica con: adb devices (o usa -Serial <id> si hay varios dispositivos)." "Enable USB Debugging and check with: adb devices (or pass -Serial <id> if multiple devices are connected).") -ForegroundColor Yellow
     exit 1
 }
@@ -54,22 +58,28 @@ if ($OnlyFixRustLauncherPoco) {
     Write-Host (T "=== HyperOS 4 Global (MI) - Restaurar Telefonia Xiaomi y Eliminar Google (SOLO GLOBAL, NO EEA) ===" "=== HyperOS 4 Global (MI) - Restore Xiaomi Telephony & Remove Google (GLOBAL ONLY, NOT EEA) ===") -ForegroundColor Cyan
 } elseif ($OnlyRemoveGetApps) {
     Write-Host (T "=== HyperOS 4 - Eliminar solo GetApps (com.xiaomi.mipicks) ===" "=== HyperOS 4 - Remove GetApps Only (com.xiaomi.mipicks) ===") -ForegroundColor Cyan
+} elseif ($OnlyEnableAdbUsbSecurity) {
+    Write-Host (T "=== HyperOS 4 - Activar Instalar via USB y Depuracion USB (Ajustes de seguridad) ===" "=== HyperOS 4 - Enable Install via USB & USB Debugging (Security Settings) ===") -ForegroundColor Cyan
+} elseif ($OnlyRemoveMiuiInstaller) {
+    Write-Host (T "=== HyperOS 4 - Eliminar instalador duplicado de Xiaomi (com.miui.global.packageinstaller) ===" "=== HyperOS 4 - Remove Duplicate Xiaomi Installer (com.miui.global.packageinstaller) ===") -ForegroundColor Cyan
 } elseif ($OnlyArtCompile) {
     Write-Host (T "=== HyperOS 4 Global / EEA (OS4.0.2.0 / OS4.0.1.0) + EVONIX 4.6.1 - Solo Compilacion ART speed ===" "=== HyperOS 4 Global / EEA (OS4.0.2.0 / OS4.0.1.0) + EVONIX 4.6.1 - ART speed Compilation Only ===") -ForegroundColor Cyan
 } else {
     Write-Host (T "=== HyperOS 4 Global / EEA (OS4.0.2.0 / OS4.0.1.0) + EVONIX 4.6.1 - Limpieza y Optimizacion Activa ===" "=== HyperOS 4 Global / EEA (OS4.0.2.0 / OS4.0.1.0) + EVONIX 4.6.1 - Debloat & Active Optimization ===") -ForegroundColor Cyan
 }
 
-$onlyFixLchFlag   = if ($OnlyFixRustLauncherPoco) { "1" } else { "0" }
-$onlyXiaomiTelFlg = if ($OnlySwitchXiaomiTelephonyGlobal) { "1" } else { "0" }
-$onlyRmGetAppsFlg = if ($OnlyRemoveGetApps) { "1" } else { "0" }
-$onlyArtFlag      = if ($OnlyArtCompile) { "1" } else { "0" }
-$extraHos4Flag    = if ($SkipExtraHos4) { "0" } else { "1" }
-$removeGetAppsFlg = if ($RemoveGetApps) { "1" } else { "0" }
-$artFlag          = if ($SkipArtCompile -or $OnlyFixRustLauncherPoco -or $OnlySwitchXiaomiTelephonyGlobal -or $OnlyRemoveGetApps) { "0" } else { "1" }
-$userArtFlag      = if ($CompileUserApps -and -not $OnlyFixRustLauncherPoco -and -not $OnlySwitchXiaomiTelephonyGlobal -and -not $OnlyRemoveGetApps) { "1" } else { "0" }
+$onlyFixLchFlag     = if ($OnlyFixRustLauncherPoco) { "1" } else { "0" }
+$onlyXiaomiTelFlg   = if ($OnlySwitchXiaomiTelephonyGlobal) { "1" } else { "0" }
+$onlyRmGetAppsFlg   = if ($OnlyRemoveGetApps) { "1" } else { "0" }
+$onlyAdbUsbSecFlg   = if ($OnlyEnableAdbUsbSecurity) { "1" } else { "0" }
+$onlyRmMiuiInstFlg  = if ($OnlyRemoveMiuiInstaller) { "1" } else { "0" }
+$onlyArtFlag        = if ($OnlyArtCompile) { "1" } else { "0" }
+$extraHos4Flag      = if ($SkipExtraHos4) { "0" } else { "1" }
+$removeGetAppsFlg   = if ($RemoveGetApps) { "1" } else { "0" }
+$artFlag            = if ($SkipArtCompile -or $OnlyFixRustLauncherPoco -or $OnlySwitchXiaomiTelephonyGlobal -or $OnlyRemoveGetApps -or $OnlyEnableAdbUsbSecurity -or $OnlyRemoveMiuiInstaller) { "0" } else { "1" }
+$userArtFlag        = if ($CompileUserApps -and -not $OnlyFixRustLauncherPoco -and -not $OnlySwitchXiaomiTelephonyGlobal -and -not $OnlyRemoveGetApps -and -not $OnlyEnableAdbUsbSecurity -and -not $OnlyRemoveMiuiInstaller) { "1" } else { "0" }
 
-$header = "su -c '`nSCRIPT_LANG=$Lang`nONLY_FIX_LAUNCHER=$onlyFixLchFlag`nONLY_XIAOMI_TEL_GLOBAL=$onlyXiaomiTelFlg`nONLY_REMOVE_GETAPPS=$onlyRmGetAppsFlg`nONLY_ART=$onlyArtFlag`nDO_EXTRA_HOS4=$extraHos4Flag`nDO_REMOVE_GETAPPS=$removeGetAppsFlg`nDO_ART=$artFlag`nDO_USER_ART=$userArtFlag`n"
+$header = "su -c '`nSCRIPT_LANG=$Lang`nONLY_FIX_LAUNCHER=$onlyFixLchFlag`nONLY_XIAOMI_TEL_GLOBAL=$onlyXiaomiTelFlg`nONLY_REMOVE_GETAPPS=$onlyRmGetAppsFlg`nONLY_ADB_USB_SEC=$onlyAdbUsbSecFlg`nONLY_REMOVE_MIUI_INST=$onlyRmMiuiInstFlg`nONLY_ART=$onlyArtFlag`nDO_EXTRA_HOS4=$extraHos4Flag`nDO_REMOVE_GETAPPS=$removeGetAppsFlg`nDO_ART=$artFlag`nDO_USER_ART=$userArtFlag`n"
 
 $body = @'
 msg() {
@@ -283,6 +293,55 @@ if [ "$ONLY_REMOVE_GETAPPS" = "1" ]; then
   exit 0
 fi
 
+if [ "$ONLY_ADB_USB_SEC" = "1" ]; then
+  msg "=== ACTIVANDO INSTALAR VIA USB Y DEPURACION USB (AJUSTES DE SEGURIDAD) ===" \
+      "=== ENABLING INSTALL VIA USB & USB DEBUGGING (SECURITY SETTINGS) ==="
+  setprop persist.security.adbinstall 1
+  setprop persist.security.adbinput 1
+  settings put secure security_adb_install_enable 1
+  v1=$(getprop persist.security.adbinstall)
+  v2=$(getprop persist.security.adbinput)
+  v3=$(settings get secure security_adb_install_enable 2>/dev/null)
+  echo "  persist.security.adbinstall=$v1"
+  echo "  persist.security.adbinput=$v2"
+  echo "  secure.security_adb_install_enable=$v3"
+  if [ "$v1" != "1" ] || [ "$v2" != "1" ] || [ "$v3" != "1" ]; then
+    msg "ERROR: No se pudieron confirmar los 3 ajustes en 1." \
+        "ERROR: Failed to verify all 3 settings as 1."
+    exit 1
+  fi
+  echo "ADB_USB_SECURITY_OK=1"
+  exit 0
+fi
+
+if [ "$ONLY_REMOVE_MIUI_INST" = "1" ]; then
+  msg "=== ELIMINANDO INSTALADOR DUPLICADO DE XIAOMI (com.miui.global.packageinstaller) ===" \
+      "=== REMOVING DUPLICATE XIAOMI INSTALLER (com.miui.global.packageinstaller) ==="
+  ginst=$(pm path com.google.android.packageinstaller 2>/dev/null)
+  if [ -z "$ginst" ]; then
+    msg "ERROR: No se detecto com.google.android.packageinstaller (NewUI Package Installer V3). Abortando para no dejarte sin instalador de APKs." \
+        "ERROR: com.google.android.packageinstaller (NewUI Package Installer V3) not found. Aborting to avoid leaving you without an APK installer."
+    exit 1
+  fi
+  echo "  OK: com.google.android.packageinstaller -> $ginst"
+  if ! pm path com.miui.global.packageinstaller >/dev/null 2>&1; then
+    msg "El instalador duplicado com.miui.global.packageinstaller ya no esta instalado." \
+        "Duplicate installer com.miui.global.packageinstaller is already absent."
+    echo "MIUI_INSTALLER_ALREADY_ABSENT=1"
+    exit 0
+  fi
+  pm uninstall-system-updates com.miui.global.packageinstaller >/dev/null 2>&1 || true
+  res=$(pm uninstall --user 0 com.miui.global.packageinstaller 2>&1)
+  echo "  com.miui.global.packageinstaller -> $res"
+  if pm path com.miui.global.packageinstaller >/dev/null 2>&1; then
+    msg "ERROR: No se pudo eliminar com.miui.global.packageinstaller." \
+        "ERROR: Failed to remove com.miui.global.packageinstaller."
+    exit 1
+  fi
+  echo "MIUI_INSTALLER_REMOVED_OK=1"
+  exit 0
+fi
+
 if [ "$ONLY_ART" = "0" ]; then
   msg "=== 1. REVOCACIONES PREVIAS, PRIVACIDAD GLOBAL Y BLOQUEO OTA ===" \
       "=== 1. PRIVACY REVOCATIONS, GLOBAL TELEMETRY & OTA BLOCKING ==="
@@ -442,23 +501,30 @@ PAIEOF
 fi
 
 if [ "$DO_ART" = "1" ]; then
-  msg "=== 7. COMPILANDO AOT (speed) APPS CLAVE DE INTERFAZ Y MODULOS PRESENTES ===" \
-      "=== 7. AOT (speed) COMPILING CORE UI & MODULE APPS PRESENT ==="
-  ok=0; fail=0; skip=0
-  for pkg in \
-    com.mi.android.globallauncher com.miui.home miui.systemui.plugin \
-    com.android.systemui com.android.settings com.miui.securitycenter \
-    com.miui.securityadd com.google.android.packageinstaller com.miui.gallery \
-    com.hyper.gallery.plugin com.android.camera com.android.contacts \
-    com.android.incallui com.android.mms com.google.android.dialer \
-    com.google.android.apps.messaging com.google.android.contacts \
-    com.miui.miwallpaper com.mi.android.globalFileexplorer \
-    com.google.android.inputmethod.latin com.xiaomi.calendar eu.xiaomi.ext \
-    com.miui.home.kashi.ext
-  do
-    if ! pm path "$pkg" >/dev/null 2>&1; then skip=$((skip+1)); continue; fi
+  msg "=== 7. COMPILANDO AOT (speed) APPS CLAVE DE INTERFAZ, UTILIDADES Y MODULOS PRESENTES ===" \
+      "=== 7. AOT (speed) COMPILING CORE UI, UTILITIES & MODULE APPS PRESENT ==="
+  CORE_CANDIDATES="com.mi.android.globallauncher com.miui.home miui.systemui.plugin com.android.systemui com.android.settings com.miui.securitycenter com.miui.securityadd com.google.android.packageinstaller com.miui.gallery com.hyper.gallery.plugin com.miui.mediaeditor com.android.camera com.android.contacts com.android.incallui com.android.mms com.google.android.dialer com.google.android.apps.messaging com.google.android.contacts com.miui.miwallpaper com.mi.android.globalFileexplorer com.google.android.inputmethod.latin com.xiaomi.calendar com.android.deskclock com.miui.calculator com.miui.screenrecorder com.android.soundrecorder eu.xiaomi.ext com.miui.home.kashi.ext"
+  CORE_PRESENT=""
+  total=0; skip=0
+  for pkg in $CORE_CANDIDATES; do
+    if pm path "$pkg" >/dev/null 2>&1; then
+      CORE_PRESENT="$CORE_PRESENT $pkg"
+      total=$((total+1))
+    else
+      skip=$((skip+1))
+    fi
+  done
+  ok=0; fail=0; idx=0
+  for pkg in $CORE_PRESENT; do
+    idx=$((idx+1))
     res=$(cmd package compile -m speed -f "$pkg" 2>&1)
-    if echo "$res" | grep -q "Success"; then ok=$((ok+1)); else fail=$((fail+1)); echo "  AOT FAIL: $pkg"; fi
+    if echo "$res" | grep -q "Success"; then
+      ok=$((ok+1))
+      echo "  [$idx/$total] $pkg -> OK"
+    else
+      fail=$((fail+1))
+      echo "  [$idx/$total] $pkg -> FAIL"
+    fi
   done
   echo "AOT_CORE_OK=$ok AOT_CORE_FAIL=$fail AOT_CORE_SKIP=$skip"
 fi
@@ -466,10 +532,20 @@ fi
 if [ "$DO_USER_ART" = "1" ]; then
   msg "=== 8. COMPILANDO AOT (speed) TODAS LAS APPS DE USUARIO (-3) ===" \
       "=== 8. AOT (speed) COMPILING ALL USER APPS (-3) ==="
-  uok=0; ufail=0
-  for pkg in $(pm list packages -3 | sed "s/package://" | sort); do
+  USER_PKGS=$(pm list packages -3 | sed "s/package://" | sort)
+  utotal=$(printf "%s\n" "$USER_PKGS" | grep -c .)
+  uok=0; ufail=0; uidx=0
+  for pkg in $USER_PKGS; do
+    [ -n "$pkg" ] || continue
+    uidx=$((uidx+1))
     res=$(cmd package compile -m speed -f "$pkg" 2>&1)
-    if echo "$res" | grep -q "Success"; then uok=$((uok+1)); else ufail=$((ufail+1)); echo "  USER_AOT FAIL: $pkg"; fi
+    if echo "$res" | grep -q "Success"; then
+      uok=$((uok+1))
+      echo "  [$uidx/$utotal] $pkg -> OK"
+    else
+      ufail=$((ufail+1))
+      echo "  [$uidx/$utotal] $pkg -> FAIL"
+    fi
   done
   echo "AOT_USER_OK=$uok AOT_USER_FAIL=$ufail"
 fi
@@ -491,6 +567,11 @@ if ($OnlyFixRustLauncherPoco) {
 } elseif ($OnlyRemoveGetApps) {
     Write-Host (T "Listo. GetApps (com.xiaomi.mipicks) eliminado sin tocar ninguna otra app ni requerir reinicio." "Done. GetApps (com.xiaomi.mipicks) removed without touching any other app or requiring a reboot.") -ForegroundColor Green
     Write-Host (T "Si necesitas restaurarlo despues: adb shell cmd package install-existing com.xiaomi.mipicks (o usa la opcion 7 del menu)." "To restore it later: adb shell cmd package install-existing com.xiaomi.mipicks (or use menu option 7).") -ForegroundColor Gray
+} elseif ($OnlyEnableAdbUsbSecurity) {
+    Write-Host (T "Listo. Instalar via USB y Depuracion USB (Ajustes de seguridad) activados." "Done. Install via USB & USB Debugging (Security Settings) enabled.") -ForegroundColor Green
+} elseif ($OnlyRemoveMiuiInstaller) {
+    Write-Host (T "Listo. Instalador duplicado de Xiaomi (com.miui.global.packageinstaller) verificado/eliminado; NewUI Package Installer V3 permanece activo." "Done. Duplicate Xiaomi installer (com.miui.global.packageinstaller) verified/removed; NewUI Package Installer V3 remains active.") -ForegroundColor Green
+    Write-Host (T "Si necesitas restaurarlo despues: adb shell cmd package install-existing com.miui.global.packageinstaller (o usa la opcion 7 del menu)." "To restore it later: adb shell cmd package install-existing com.miui.global.packageinstaller (or use menu option 7).") -ForegroundColor Gray
 } elseif ($OnlyArtCompile) {
     Write-Host (T "Listo. Compilacion ART speed completada (no se modificaron ni desinstalaron apps; no requiere reinicio)." "Done. ART speed compilation completed (no apps were modified or uninstalled; no reboot required).") -ForegroundColor Green
 } else {

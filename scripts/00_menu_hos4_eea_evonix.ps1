@@ -176,7 +176,9 @@ function Invoke-Script01 {
         [switch]$CompileUserApps,
         [switch]$OnlyFixRustLauncherPoco,
         [switch]$OnlySwitchXiaomiTelephonyGlobal,
-        [switch]$OnlyRemoveGetApps
+        [switch]$OnlyRemoveGetApps,
+        [switch]$OnlyEnableAdbUsbSecurity,
+        [switch]$OnlyRemoveMiuiInstaller
     )
     if (-not (Test-Path $script:Script01)) {
         Write-Host (T "ERROR: No se encontro el script: $($script:Script01)" "ERROR: Script not found: $($script:Script01)") -ForegroundColor Red
@@ -194,6 +196,8 @@ function Invoke-Script01 {
     if ($OnlyFixRustLauncherPoco)           { $params["OnlyFixRustLauncherPoco"] = $true }
     if ($OnlySwitchXiaomiTelephonyGlobal)   { $params["OnlySwitchXiaomiTelephonyGlobal"] = $true }
     if ($OnlyRemoveGetApps)                 { $params["OnlyRemoveGetApps"] = $true }
+    if ($OnlyEnableAdbUsbSecurity)          { $params["OnlyEnableAdbUsbSecurity"] = $true }
+    if ($OnlyRemoveMiuiInstaller)           { $params["OnlyRemoveMiuiInstaller"] = $true }
 
     Write-Host ""
     & $script:Script01 @params
@@ -221,6 +225,10 @@ function Show-DeviceDiagnostics {
 
     $diagHeader = "su -c '`nDIAG_LANG=$($script:CurrentLang)`n"
     $diagBody = @'
+ud_dev=$(basename "$(readlink -f /dev/block/by-name/userdata 2>/dev/null)" 2>/dev/null | sed 's/[0-9]*$//')
+[ -d "/sys/block/$ud_dev" ] || ud_dev="sdc"
+dns_mode=$(settings get global private_dns_mode 2>/dev/null)
+dns_host=$(settings get global private_dns_specifier 2>/dev/null)
 if [ "$DIAG_LANG" = "en" ]; then
   echo "Model        : $(getprop ro.product.model) ($(getprop ro.product.name))"
   echo "ROM          : $(getprop ro.build.version.incremental) (Android $(getprop ro.build.version.release), SDK $(getprop ro.build.version.sdk), patch $(getprop ro.build.version.security_patch))"
@@ -230,8 +238,12 @@ if [ "$DIAG_LANG" = "en" ]; then
   echo "misight      : persist.sys.misight.detectswtich=$(getprop persist.sys.misight.detectswtich) | ue_mode=$(getprop persist.sys.misight.ue_mode) | service=$(getprop init.svc.misight)"
   echo "5G Saver     : power_center_5g_save_mode=$(settings get system power_center_5g_save_mode)"
   echo "PAI Guard    : $(if [ -x /data/adb/service.d/block_pai_hos4.sh ]; then echo ACTIVE; else echo NO; fi) | PAI_installed=$(if pm path android.autoinstalls.config.Xiaomi.model >/dev/null 2>&1; then echo YES; else echo NO; fi)"
-  echo "I/O & Net    : io=$(cat /sys/block/sda/queue/scheduler 2>/dev/null) | tcp=$(cat /proc/sys/net/ipv4/tcp_congestion_control 2>/dev/null)"
+  echo "I/O & Net    : io(${ud_dev})=$(cat /sys/block/${ud_dev}/queue/scheduler 2>/dev/null) | boot(sda)=$(cat /sys/block/sda/queue/scheduler 2>/dev/null) | tcp=$(cat /proc/sys/net/ipv4/tcp_congestion_control 2>/dev/null)"
+  echo "ExtRAM(extm) : persist.miui.extm.enable=$(getprop persist.miui.extm.enable)"
+  echo "USB/ADB Sec  : adbinstall=$(getprop persist.security.adbinstall) | adbinput=$(getprop persist.security.adbinput) | sec_install=$(settings get secure security_adb_install_enable 2>/dev/null)"
+  echo "Private DNS  : ${dns_mode} (${dns_host})"
   echo "HOME Role    : $(cmd role get-role-holders --user 0 android.app.role.HOME 2>/dev/null) (prop=$(getprop ro.miui.product.home))"
+  echo "BROWSER Role : $(cmd role get-role-holders --user 0 android.app.role.BROWSER 2>/dev/null)"
   echo "DIALER Role  : $(cmd role get-role-holders --user 0 android.app.role.DIALER 2>/dev/null)"
   echo "SMS Role     : $(cmd role get-role-holders --user 0 android.app.role.SMS 2>/dev/null)"
   echo "MTK Services :"
@@ -265,8 +277,12 @@ else
   echo "misight      : persist.sys.misight.detectswtich=$(getprop persist.sys.misight.detectswtich) | ue_mode=$(getprop persist.sys.misight.ue_mode) | servicio=$(getprop init.svc.misight)"
   echo "Ahorro 5G    : power_center_5g_save_mode=$(settings get system power_center_5g_save_mode)"
   echo "Bloqueo PAI  : $(if [ -x /data/adb/service.d/block_pai_hos4.sh ]; then echo ACTIVO; else echo NO; fi) | PAI_installed=$(if pm path android.autoinstalls.config.Xiaomi.model >/dev/null 2>&1; then echo SI; else echo NO; fi)"
-  echo "I/O y Red    : io=$(cat /sys/block/sda/queue/scheduler 2>/dev/null) | tcp=$(cat /proc/sys/net/ipv4/tcp_congestion_control 2>/dev/null)"
+  echo "I/O y Red    : io(${ud_dev})=$(cat /sys/block/${ud_dev}/queue/scheduler 2>/dev/null) | boot(sda)=$(cat /sys/block/sda/queue/scheduler 2>/dev/null) | tcp=$(cat /proc/sys/net/ipv4/tcp_congestion_control 2>/dev/null)"
+  echo "ExtRAM(extm) : persist.miui.extm.enable=$(getprop persist.miui.extm.enable)"
+  echo "USB/ADB Sec  : adbinstall=$(getprop persist.security.adbinstall) | adbinput=$(getprop persist.security.adbinput) | sec_install=$(settings get secure security_adb_install_enable 2>/dev/null)"
+  echo "DNS Privado  : ${dns_mode} (${dns_host})"
   echo "Rol HOME     : $(cmd role get-role-holders --user 0 android.app.role.HOME 2>/dev/null) (prop=$(getprop ro.miui.product.home))"
+  echo "Rol BROWSER  : $(cmd role get-role-holders --user 0 android.app.role.BROWSER 2>/dev/null)"
   echo "Rol DIALER   : $(cmd role get-role-holders --user 0 android.app.role.DIALER 2>/dev/null)"
   echo "Rol SMS      : $(cmd role get-role-holders --user 0 android.app.role.SMS 2>/dev/null)"
   echo "Servicios MTK:"
@@ -485,6 +501,10 @@ while ($true) {
     Write-Host (T "  5) Compilar ART speed: apps core + todas tus apps de usuario (-3)" "  5) Compile ART speed: core apps + all your user apps (-3)")
     Write-Host (T "     (NO desinstala nada; ejecutar al final tras instalar mods y tus apps)" "     (Uninstalls NOTHING; run last after installing mods and your apps)") -ForegroundColor DarkGray
     Write-Host (T "  6) Compilar ART speed: solo apps core de interfaz y modulos" "  6) Compile ART speed: core UI and module apps only")
+    Write-Host (T "  U) Activar Instalar via USB y Depuracion USB (Ajustes de seguridad)" "  U) Enable Install via USB & USB Debugging (Security Settings)")
+    Write-Host (T "     (Via root, sin depender de Cuenta Mi / tarjeta SIM)" "     (Via root, without needing Mi Account / SIM card)") -ForegroundColor DarkGray
+    Write-Host (T "  P) Eliminar instalador duplicado de Xiaomi (com.miui.global.packageinstaller)" "  P) Remove duplicate Xiaomi installer (com.miui.global.packageinstaller)")
+    Write-Host (T "     (Solo si usas NewUI Package Installer V3; verifica antes que este activo)" "     (Only if using NewUI Package Installer V3; verifies it is active first)") -ForegroundColor DarkGray
     Write-Host ""
     Write-Host (T " [RESTAURACION, REVERSION Y DIAGNOSTICO]" " [RESTORE, REVERT & DIAGNOSTICS]") -ForegroundColor Green
     Write-Host (T "  7) Restaurar apps desinstaladas / servicios MTK / restablecer ART" "  7) Restore uninstalled apps / MTK services / reset ART")
@@ -606,6 +626,29 @@ while ($true) {
             }
             Pause-Return
         }
+        "U" {
+            Write-Host ""
+            Write-Host (T "Esta opcion activara por root:" "This option will enable via root:") -ForegroundColor Yellow
+            Write-Host (T "  - Instalar via USB (persist.security.adbinstall=1)" "  - Install via USB (persist.security.adbinstall=1)") -ForegroundColor Yellow
+            Write-Host (T "  - Depuracion USB Ajustes de seguridad (persist.security.adbinput=1 / security_adb_install_enable=1)" "  - USB Debugging Security Settings (persist.security.adbinput=1 / security_adb_install_enable=1)") -ForegroundColor Yellow
+            if (Confirm-Action (T "Deseas activar estos ajustes USB/ADB por root? (S/N)" "Enable these USB/ADB security settings via root? (Y/N)")) {
+                Invoke-Script01 -OnlyEnableAdbUsbSecurity
+            } else {
+                Write-Host $cancelMsg -ForegroundColor Gray
+            }
+            Pause-Return
+        }
+        "P" {
+            Write-Host ""
+            Write-Host (T "Esta opcion eliminara el instalador duplicado de Xiaomi (com.miui.global.packageinstaller)." "This option will remove the duplicate Xiaomi installer (com.miui.global.packageinstaller).") -ForegroundColor Yellow
+            Write-Host (T "Verifica primero que NewUI Package Installer V3 (com.google.android.packageinstaller) este activo y es reversible con la opcion 7." "First verifies NewUI Package Installer V3 (com.google.android.packageinstaller) is active, and is reversible via option 7.") -ForegroundColor Gray
+            if (Confirm-Action (T "Deseas eliminar com.miui.global.packageinstaller? (S/N)" "Remove com.miui.global.packageinstaller? (Y/N)")) {
+                Invoke-Script01 -OnlyRemoveMiuiInstaller
+            } else {
+                Write-Host $cancelMsg -ForegroundColor Gray
+            }
+            Pause-Return
+        }
         "D" {
             Select-AdbDevice
             Pause-Return
@@ -623,7 +666,7 @@ while ($true) {
         }
         default {
             Write-Host ""
-            Write-Host (T "Opcion no valida. Elige una opcion del menu (0-9, T, G, D, R o L)." "Invalid option. Choose a menu option (0-9, T, G, D, R, or L).") -ForegroundColor Yellow
+            Write-Host (T "Opcion no valida. Elige una opcion del menu (0-9, T, G, U, P, D, R o L)." "Invalid option. Choose a menu option (0-9, T, G, U, P, D, R, or L).") -ForegroundColor Yellow
             Pause-Return
         }
     }
