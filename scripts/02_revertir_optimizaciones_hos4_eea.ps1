@@ -15,9 +15,11 @@ if (-not (Get-Command adb -ErrorAction SilentlyContinue)) {
     exit 1
 }
 
-$adbState = (& adb @adbArgs get-state 2>&1) -join "`n"
-if ($LASTEXITCODE -ne 0 -or $adbState.Trim() -ne "device") {
-    Write-Host (T "ERROR: No hay un dispositivo ADB autorizado conectado ($($adbState.Trim()))." "ERROR: No authorized ADB device connected ($($adbState.Trim())).") -ForegroundColor Red
+& adb start-server 2>$null | Out-Null
+$adbStateLines = @(& adb @adbArgs get-state 2>&1 | ForEach-Object { $_.ToString().Trim() } | Where-Object { $_ -and $_ -notmatch '^\*' })
+$adbStateLast = if ($adbStateLines.Count -gt 0) { $adbStateLines[-1] } else { "" }
+if ($LASTEXITCODE -ne 0 -or $adbStateLast -ne "device") {
+    Write-Host (T "ERROR: No hay un dispositivo ADB autorizado conectado ($adbStateLast)." "ERROR: No authorized ADB device connected ($adbStateLast).") -ForegroundColor Red
     Write-Host (T "Activa Depuracion USB y verifica con: adb devices (o usa -Serial <id> si hay varios dispositivos)." "Enable USB Debugging and check with: adb devices (or pass -Serial <id> if multiple devices are connected).") -ForegroundColor Yellow
     exit 1
 }
@@ -37,6 +39,7 @@ setprop persist.traced.enable 1
 start traced 2>/dev/null || true
 start traced_probes 2>/dev/null || true
 setprop persist.sys.misight.detectswtich 1
+setprop persist.sys.misight.ue_mode on
 start misight 2>/dev/null || true
 settings put global send_action_app_error 1
 settings delete system power_center_5g_save_mode
