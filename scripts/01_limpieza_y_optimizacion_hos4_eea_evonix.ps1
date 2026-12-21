@@ -477,6 +477,7 @@ apply_extra_av() {
 
   if pm path com.miui.guardprovider >/dev/null 2>&1; then
     res=$(pm disable-user --user 0 com.miui.guardprovider 2>&1)
+    am force-stop com.miui.guardprovider 2>/dev/null || true
     echo "  com.miui.guardprovider -> $res"
   else
     echo "  com.miui.guardprovider -> already absent"
@@ -488,17 +489,20 @@ apply_extra_xmsf() {
   msg "--- [GRUPO 2B] Pareja Mi Push (XMSFKeeper -> XMSF -> Receivers SecurityCenter) ---" \
       "--- [GROUP 2B] Mi Push Pair (XMSFKeeper -> XMSF -> SecurityCenter Receivers) ---"
 
-  # 1. Deshabilitar PRIMERO xmsfkeeper (PERSISTENT) para evitar bucle intentando revivir xmsf
+  # 1. Desinstalar (user 0) PRIMERO xmsfkeeper: tiene android:persistent="true", asi que
+  #    con disable-user Android igual levanta el cascaron *PERS* (~134 MB RAM) al reiniciar.
+  #    Reversible al 100% con cmd package install-existing --user 0 com.xiaomi.xmsfkeeper.
   if pm path com.xiaomi.xmsfkeeper >/dev/null 2>&1; then
-    res=$(pm disable-user --user 0 com.xiaomi.xmsfkeeper 2>&1)
+    res=$(pm uninstall --user 0 com.xiaomi.xmsfkeeper 2>&1)
     echo "  [1] com.xiaomi.xmsfkeeper -> $res"
   else
     echo "  [1] com.xiaomi.xmsfkeeper -> already absent"
   fi
 
-  # 2. Luego deshabilitar xmsf
+  # 2. Luego deshabilitar xmsf y detener su proceso activo
   if pm path com.xiaomi.xmsf >/dev/null 2>&1; then
     res=$(pm disable-user --user 0 com.xiaomi.xmsf 2>&1)
+    am force-stop com.xiaomi.xmsf 2>/dev/null || true
     echo "  [2] com.xiaomi.xmsf -> $res"
   else
     echo "  [2] com.xiaomi.xmsf -> already absent"
@@ -570,10 +574,9 @@ revert_extra_all() {
     done
     echo "  OK: SecurityCenter push receivers re-enabled"
   fi
-  if pm path com.xiaomi.xmsfkeeper >/dev/null 2>&1; then
-    pm enable com.xiaomi.xmsfkeeper >/dev/null 2>&1 || true
-    echo "  OK: com.xiaomi.xmsfkeeper re-enabled"
-  fi
+  cmd package install-existing --user 0 com.xiaomi.xmsfkeeper >/dev/null 2>&1 || true
+  pm enable com.xiaomi.xmsfkeeper >/dev/null 2>&1 || true
+  echo "  OK: com.xiaomi.xmsfkeeper restored"
   echo "EXTRA_REVERT_OK=1"
 }
 
