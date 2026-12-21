@@ -182,6 +182,9 @@ function Invoke-Script01 {
         [switch]$OnlyExtraCleanGroup1,
         [switch]$OnlyExtraCleanAntivirus,
         [switch]$OnlyExtraCleanXmsf,
+        [switch]$OnlyExtraCleanOptApps,
+        [switch]$OnlySetPrivateDns,
+        [string]$PrivateDnsHost = "",
         [switch]$OnlyExtraCleanAll,
         [switch]$OnlyRevertExtraClean
     )
@@ -206,6 +209,9 @@ function Invoke-Script01 {
     if ($OnlyExtraCleanGroup1)              { $params["OnlyExtraCleanGroup1"] = $true }
     if ($OnlyExtraCleanAntivirus)           { $params["OnlyExtraCleanAntivirus"] = $true }
     if ($OnlyExtraCleanXmsf)                { $params["OnlyExtraCleanXmsf"] = $true }
+    if ($OnlyExtraCleanOptApps)             { $params["OnlyExtraCleanOptApps"] = $true }
+    if ($OnlySetPrivateDns)                 { $params["OnlySetPrivateDns"] = $true }
+    if ($PrivateDnsHost)                    { $params["PrivateDnsHost"] = $PrivateDnsHost }
     if ($OnlyExtraCleanAll)                 { $params["OnlyExtraCleanAll"] = $true }
     if ($OnlyRevertExtraClean)              { $params["OnlyRevertExtraClean"] = $true }
 
@@ -235,10 +241,27 @@ function Show-DeviceDiagnostics {
 
     $diagHeader = "su -c '`nDIAG_LANG=$($script:CurrentLang)`n"
     $diagBody = @'
-ud_dev=$(basename "$(readlink -f /dev/block/by-name/userdata 2>/dev/null)" 2>/dev/null | sed 's/[0-9]*$//')
+ud_dev=$(basename "$(readlink -f /dev/block/by-name/userdata 2>/dev/null)" 2>/dev/null | sed "s/[0-9]*$//")
 [ -d "/sys/block/$ud_dev" ] || ud_dev="sdc"
 dns_mode=$(settings get global private_dns_mode 2>/dev/null)
 dns_host=$(settings get global private_dns_specifier 2>/dev/null)
+ad_aaid=$(settings get global ad_aaid 2>/dev/null)
+act_log=$(settings get global activity_starts_logging_enabled 2>/dev/null)
+adsvc_kill=$(device_config get adservices global_kill_switch 2>/dev/null)
+dc_sync=$(device_config get_sync_disabled_for_tests 2>/dev/null)
+ar_guard=$(if [ -f /data/adb/.hos4_disable_arcore ]; then echo ON; else echo OFF; fi)
+pkg_st_en() {
+  if pm list packages -d | grep -q "^package:${1}$"; then echo DISABLED
+  elif pm path "$1" >/dev/null 2>&1; then echo ENABLED
+  else echo ABSENT
+  fi
+}
+pkg_st_es() {
+  if pm list packages -d | grep -q "^package:${1}$"; then echo DESH
+  elif pm path "$1" >/dev/null 2>&1; then echo HAB
+  else echo NO
+  fi
+}
 if [ "$DIAG_LANG" = "en" ]; then
   echo "Model        : $(getprop ro.product.model) ($(getprop ro.product.name))"
   echo "ROM          : $(getprop ro.build.version.incremental) (Android $(getprop ro.build.version.release), SDK $(getprop ro.build.version.sdk), patch $(getprop ro.build.version.security_patch))"
@@ -249,8 +272,10 @@ if [ "$DIAG_LANG" = "en" ]; then
   echo "5G Saver     : power_center_5g_save_mode=$(settings get system power_center_5g_save_mode)"
   echo "PAI Guard    : $(if [ -x /data/adb/service.d/block_pai_hos4.sh ]; then echo ACTIVE; else echo NO; fi) | PAI_installed=$(if pm path android.autoinstalls.config.Xiaomi.model >/dev/null 2>&1; then echo YES; else echo NO; fi)"
   echo "Extra Guard  : $(if [ -x /data/adb/service.d/hos4_extra_clean_persist.sh ]; then echo ACTIVE; else echo NO; fi) | connsys_dump=$(getprop persist.vendor.connsys.coredump.mode) | ads=$(settings get global personalized_ad_enabled) | upload_apk=$(settings get global upload_apk_enable)"
-  echo "Log Daemons  : bt=$(getprop init.svc.bt_dump) | wifi=$(getprop init.svc.wifi_dump) | emd=$(getprop init.svc.emdlogger) | chg=$(getprop init.svc.charge_logger)"
-  echo "Extra Pkgs   : mis=$(if pm path com.xiaomi.mis >/dev/null 2>&1; then echo INSTALLED; else echo REMOVED; fi) | guard=$(if pm list packages -d | grep -q "^package:com.miui.guardprovider$"; then echo DISABLED; else echo ENABLED; fi) | keeper=$(if ! pm path com.xiaomi.xmsfkeeper >/dev/null 2>&1; then echo REMOVED; elif pm list packages -d | grep -q "^package:com.xiaomi.xmsfkeeper$"; then echo DISABLED; else echo ENABLED; fi) | xmsf=$(if pm list packages -d | grep -q "^package:com.xiaomi.xmsf$"; then echo DISABLED; else echo ENABLED; fi)"
+  echo "Log Daemons  : bt=$(getprop init.svc.bt_dump) | wifi=$(getprop init.svc.wifi_dump) | emd=$(getprop init.svc.emdlogger) | chg=$(getprop init.svc.charge_logger) | moblog=$(getprop init.svc.mobile_log_d) | mbrain=$(getprop init.svc.vendor.mbrain-default)"
+  echo "Privacy/Ads  : ad_aaid=${ad_aaid} | act_log=${act_log} | adsvc_kill=${adsvc_kill} | dc_sync=${dc_sync}"
+  echo "Extra Pkgs   : mis=$(if pm path com.xiaomi.mis >/dev/null 2>&1; then echo INSTALLED; else echo REMOVED; fi) | guard=$(pkg_st_en com.miui.guardprovider) | keeper=$(if ! pm path com.xiaomi.xmsfkeeper >/dev/null 2>&1; then echo REMOVED; elif pm list packages -d | grep -q "^package:com.xiaomi.xmsfkeeper$"; then echo DISABLED; else echo ENABLED; fi) | xmsf=$(pkg_st_en com.xiaomi.xmsf)"
+  echo "Opt Apps 2C  : suw=$(pkg_st_en com.google.android.setupwizard) | vsim=$(pkg_st_en com.miui.vsimcore) | hc=$(pkg_st_en com.google.android.healthconnect.controller) | tts=$(pkg_st_en com.google.android.tts) | arcore=$(pkg_st_en com.google.ar.core) | ar_guard=${ar_guard}"
   echo "I/O & Net    : io(${ud_dev})=$(cat /sys/block/${ud_dev}/queue/scheduler 2>/dev/null) | boot(sda)=$(cat /sys/block/sda/queue/scheduler 2>/dev/null) | tcp=$(cat /proc/sys/net/ipv4/tcp_congestion_control 2>/dev/null)"
   echo "ExtRAM(extm) : persist.miui.extm.enable=$(getprop persist.miui.extm.enable)"
   echo "USB/ADB Sec  : adbinstall=$(getprop persist.security.adbinstall) | adbinput=$(getprop persist.security.adbinput) | sec_install=$(settings get secure security_adb_install_enable 2>/dev/null)"
@@ -291,8 +316,10 @@ else
   echo "Ahorro 5G    : power_center_5g_save_mode=$(settings get system power_center_5g_save_mode)"
   echo "Bloqueo PAI  : $(if [ -x /data/adb/service.d/block_pai_hos4.sh ]; then echo ACTIVO; else echo NO; fi) | PAI_installed=$(if pm path android.autoinstalls.config.Xiaomi.model >/dev/null 2>&1; then echo SI; else echo NO; fi)"
   echo "Guard Extra  : $(if [ -x /data/adb/service.d/hos4_extra_clean_persist.sh ]; then echo ACTIVO; else echo NO; fi) | connsys_dump=$(getprop persist.vendor.connsys.coredump.mode) | ads=$(settings get global personalized_ad_enabled) | upload_apk=$(settings get global upload_apk_enable)"
-  echo "Daemons Logs : bt=$(getprop init.svc.bt_dump) | wifi=$(getprop init.svc.wifi_dump) | emd=$(getprop init.svc.emdlogger) | chg=$(getprop init.svc.charge_logger)"
-  echo "Paq. Extra   : mis=$(if pm path com.xiaomi.mis >/dev/null 2>&1; then echo INSTALADO; else echo ELIMINADO; fi) | guard=$(if pm list packages -d | grep -q "^package:com.miui.guardprovider$"; then echo DESHABILITADO; else echo HABILITADO; fi) | keeper=$(if ! pm path com.xiaomi.xmsfkeeper >/dev/null 2>&1; then echo ELIMINADO; elif pm list packages -d | grep -q "^package:com.xiaomi.xmsfkeeper$"; then echo DESHABILITADO; else echo HABILITADO; fi) | xmsf=$(if pm list packages -d | grep -q "^package:com.xiaomi.xmsf$"; then echo DESHABILITADO; else echo HABILITADO; fi)"
+  echo "Daemons Logs : bt=$(getprop init.svc.bt_dump) | wifi=$(getprop init.svc.wifi_dump) | emd=$(getprop init.svc.emdlogger) | chg=$(getprop init.svc.charge_logger) | moblog=$(getprop init.svc.mobile_log_d) | mbrain=$(getprop init.svc.vendor.mbrain-default)"
+  echo "Privacidad   : ad_aaid=${ad_aaid} | act_log=${act_log} | adsvc_kill=${adsvc_kill} | dc_sync=${dc_sync}"
+  echo "Paq. Extra   : mis=$(if pm path com.xiaomi.mis >/dev/null 2>&1; then echo INSTALADO; else echo ELIMINADO; fi) | guard=$(pkg_st_es com.miui.guardprovider) | keeper=$(if ! pm path com.xiaomi.xmsfkeeper >/dev/null 2>&1; then echo ELIMINADO; elif pm list packages -d | grep -q "^package:com.xiaomi.xmsfkeeper$"; then echo DESH; else echo HAB; fi) | xmsf=$(pkg_st_es com.xiaomi.xmsf)"
+  echo "Apps Opc 2C  : suw=$(pkg_st_es com.google.android.setupwizard) | vsim=$(pkg_st_es com.miui.vsimcore) | hc=$(pkg_st_es com.google.android.healthconnect.controller) | tts=$(pkg_st_es com.google.android.tts) | arcore=$(pkg_st_es com.google.ar.core) | ar_guard=${ar_guard}"
   echo "I/O y Red    : io(${ud_dev})=$(cat /sys/block/${ud_dev}/queue/scheduler 2>/dev/null) | boot(sda)=$(cat /sys/block/sda/queue/scheduler 2>/dev/null) | tcp=$(cat /proc/sys/net/ipv4/tcp_congestion_control 2>/dev/null)"
   echo "ExtRAM(extm) : persist.miui.extm.enable=$(getprop persist.miui.extm.enable)"
   echo "USB/ADB Sec  : adbinstall=$(getprop persist.security.adbinstall) | adbinput=$(getprop persist.security.adbinput) | sec_install=$(settings get secure security_adb_install_enable 2>/dev/null)"
@@ -336,12 +363,14 @@ function Show-ExtraCleanDescription {
     Write-Host (T " === DESCRIPCION DETALLADA: LIMPIEZA EXTRA AVANZADA (0 BUCLES) ===" " === DETAILED DESCRIPTION: ADVANCED EXTRA CLEAN (0 RETRY LOOPS) ===") -ForegroundColor Cyan
     Write-Host ""
     Write-Host (T " [GRUPO 1] 100% seguro, 0 drenaje (RECOMENDADO):" " [GROUP 1] 100% safe, 0 drain (RECOMMENDED):") -ForegroundColor Green
-    Write-Host (T "  - Flags de sistema: personalized_ad_enabled=0 y upload_apk_enable=0" "  - System flags: personalized_ad_enabled=0 and upload_apk_enable=0")
-    Write-Host (T "    (apaga anuncios personalizados y subida de APKs a la nube de Xiaomi)." "    (disables personalized ads and APK metadata uploads to Xiaomi cloud).") -ForegroundColor DarkGray
+    Write-Host (T "  - Flags de sistema: personalized_ad_enabled=0, upload_apk_enable=0," "  - System flags: personalized_ad_enabled=0, upload_apk_enable=0,")
+    Write-Host (T "    delete global.ad_aaid y activity_starts_logging_enabled=0." "    delete global.ad_aaid and activity_starts_logging_enabled=0.") -ForegroundColor DarkGray
     Write-Host (T "  - com.xiaomi.mis: servicio residual de Continuity/AICR con ChargerReceiver." "  - com.xiaomi.mis: leftover Continuity/AICR service with ChargerReceiver.")
-    Write-Host (T "    (evita que se despierte al enchufar buscando mi_connect/aicr ya quitados)." "    (prevents waking on plug-in searching for already-removed mi_connect/aicr).") -ForegroundColor DarkGray
-    Write-Host (T "  - 4 daemons de logs/volcados: persist.vendor.connsys.coredump.mode=0" "  - 4 log/dump daemons: persist.vendor.connsys.coredump.mode=0")
-    Write-Host (T "    + stop bt_dump, wifi_dump, emdlogger y charge_logger (oneshot wakelock)." "    + stop bt_dump, wifi_dump, emdlogger and charge_logger (oneshot wakelock).") -ForegroundColor DarkGray
+    Write-Host (T "  - 6 daemons de logs/analitica: persist.vendor.connsys.coredump.mode=0," "  - 6 log/analytics daemons: persist.vendor.connsys.coredump.mode=0,")
+    Write-Host (T "    vendor.mtklog.enabled.mobile_log_d=0 + stop bt_dump, wifi_dump," "    vendor.mtklog.enabled.mobile_log_d=0 + stop bt_dump, wifi_dump,") -ForegroundColor DarkGray
+    Write-Host (T "    emdlogger, charge_logger, mobile_log_d y vendor.mbrain-default." "    emdlogger, charge_logger, mobile_log_d and vendor.mbrain-default.") -ForegroundColor DarkGray
+    Write-Host (T "  - 8 kill switches Google AdServices (Privacy Sandbox) con" "  - 8 Google AdServices (Privacy Sandbox) kill switches with")
+    Write-Host (T "    device_config set_sync_disabled_for_tests persistent." "    device_config set_sync_disabled_for_tests persistent.") -ForegroundColor DarkGray
     Write-Host (T "  - 7 providers de ads/analitica/cloud backup en SecurityCenter:" "  - 7 ad/analytics/cloud-backup providers inside SecurityCenter:")
     Write-Host (T "    Facebook Ads, Yandex Ads, AppMetrica, Xiaomi Ad SDK, SystemAd," "    Facebook Ads, Yandex Ads, AppMetrica, Xiaomi Ad SDK, SystemAd,") -ForegroundColor DarkGray
     Write-Host (T "    MonthReport y SettingsCloudBackupService. (Cero UI tocada)." "    MonthReport and SettingsCloudBackupService. (Zero UI touched).") -ForegroundColor DarkGray
@@ -355,23 +384,38 @@ function Show-ExtraCleanDescription {
     Write-Host (T " [GRUPO 2B] Pareja Mi Push (orden estricto anti-drenaje):" " [GROUP 2B] Mi Push Pair (strict anti-drain order):") -ForegroundColor Yellow
     Write-Host (T "  - Desinstala (user 0) PRIMERO com.xiaomi.xmsfkeeper (libera el proceso" "  - Uninstalls (user 0) com.xiaomi.xmsfkeeper FIRST (frees the ~134 MB")
     Write-Host (T "    PERSISTENT de ~134 MB); luego deshabilita com.xiaomi.xmsf + receivers." "    PERSISTENT process); then disables com.xiaomi.xmsf + push receivers.") -ForegroundColor DarkGray
-    Write-Host (T "    100% reversible via install-existing en E -> 6." "    100% reversible via install-existing in E -> 6.") -ForegroundColor DarkGray
+    Write-Host (T "    100% reversible via install-existing en E -> 8." "    100% reversible via install-existing in E -> 8.") -ForegroundColor DarkGray
     Write-Host (T "  - Pierdes: notificaciones Mi Push de apps Xiaomi. Conservas: WhatsApp," "  - You lose: Xiaomi Mi Push notifications. You keep: WhatsApp,") -ForegroundColor DarkGray
     Write-Host (T "    Telegram, Gmail y todas las apps Google (usan Google FCM)." "    Telegram, Gmail & all Google/Play Store apps (Google FCM).") -ForegroundColor DarkGray
     Write-Host ""
+    Write-Host (T " [GRUPO 2C] 6 apps opcionales + bloqueo persistente ARCore:" " [GROUP 2C] 6 optional apps + persistent ARCore anti-reinstall guard:") -ForegroundColor Yellow
+    Write-Host (T "  - Deshabilita (pm disable-user --user 0): setupwizard, vsimcore," "  - Disables (pm disable-user --user 0): setupwizard, vsimcore,")
+    Write-Host (T "    healthconnect.controller, health.connect.backuprestore, tts y ar.core." "    healthconnect.controller, health.connect.backuprestore, tts & ar.core.") -ForegroundColor DarkGray
+    Write-Host (T "  - ARCore (com.google.ar.core) se limpia (pm clear) y se DESHABILITA" "  - ARCore (com.google.ar.core) is cleared (pm clear) and DISABLED") -ForegroundColor DarkGray
+    Write-Host (T "    (NO desinstalado) para que Play Store no lo reinstale automaticamente;" "    (NOT uninstalled) so Play Store will not auto-reinstall it;") -ForegroundColor DarkGray
+    Write-Host (T "    protegido por marcador /data/adb/.hos4_disable_arcore en cada arranque." "    guarded by /data/adb/.hos4_disable_arcore marker on every boot.") -ForegroundColor DarkGray
+    Write-Host (T "  - Google App (googlequicksearchbox) y Gemini (bard) NO se tocan." "  - Google App (googlequicksearchbox) and Gemini (bard) stay untouched.") -ForegroundColor DarkGray
+    Write-Host ""
+    Write-Host (T " [DNS PRIVADO] Bloqueador DoT a nivel sistema (0% drenaje):" " [PRIVATE DNS] System-wide DoT ad/tracker blocker (0% battery drain):") -ForegroundColor Cyan
+    Write-Host (T "  - Opcion E -> 6 configura dns.adguard-dns.com, dominio personalizado" "  - Option E -> 6 configures dns.adguard-dns.com, a custom DoT host,") -ForegroundColor DarkGray
+    Write-Host (T "    o restaura el modo automatico stock (opportunistic)." "    or restores stock automatic mode (opportunistic).") -ForegroundColor DarkGray
+    Write-Host ""
+    Write-Host (T " [2 AJUSTES MANUALES EN TU CUENTA GOOGLE]:" " [2 MANUAL GOOGLE ACCOUNT TOGGLES]:") -ForegroundColor Cyan
+    Write-Host (T "  - Ajustes -> Google -> Todos los servicios -> Uso y diagnostico (apagar)." "  - Settings -> Google -> All services -> Usage & diagnostics (turn OFF).") -ForegroundColor DarkGray
+    Write-Host (T "  - Ajustes -> Google -> Todos los servicios -> Anuncios -> Eliminar ID." "  - Settings -> Google -> All services -> Ads -> Delete advertising ID.") -ForegroundColor DarkGray
+    Write-Host ""
     Write-Host (T " [PERSISTENCIA EN REINICIOS]:" " [REBOOT PERSISTENCE]:") -ForegroundColor Cyan
-    Write-Host (T "  - Paquetes y sub-componentes (MIS, GuardProvider, XMSF, SecurityCenter):" "  - Packages & sub-components (MIS, GuardProvider, XMSF, SecurityCenter):")
-    Write-Host (T "    son NATIVAMENTE persistentes en Android tras reiniciar." "    are NATIVELY persistent across reboots in Android.") -ForegroundColor DarkGray
-    Write-Host (T "  - Daemons y flags globales (bt_dump, wifi_dump, emdlogger, charge_logger," "  - Daemons & global flags (bt_dump, wifi_dump, emdlogger, charge_logger,")
-    Write-Host (T "    personalized_ad_enabled, upload_apk_enable): se mantienen persistentes via" "    personalized_ad_enabled, upload_apk_enable): kept persistent via") -ForegroundColor DarkGray
+    Write-Host (T "  - Paquetes y sub-componentes son NATIVAMENTE persistentes en Android." "  - Packages & sub-components are NATIVELY persistent across reboots.") -ForegroundColor DarkGray
+    Write-Host (T "  - Daemons, flags, AdServices y guardia ARCore se mantienen via" "  - Daemons, flags, AdServices & ARCore guard are enforced via") -ForegroundColor DarkGray
     Write-Host (T "    /data/adb/service.d/hos4_extra_clean_persist.sh (0 montajes, SUSFS-safe)." "    /data/adb/service.d/hos4_extra_clean_persist.sh (0 mounts, SUSFS-safe).") -ForegroundColor DarkGray
     Write-Host ""
     Write-Host (T " [NO SE TOCAN INTENCIONALMENTE (evita drenaje/errores)]:" " [INTENTIONALLY UNTOUCHED (avoids drain/errors)]:") -ForegroundColor Magenta
-    Write-Host (T "  - lbs_dbg_ext (socket GPS), com.xiaomi.ugd (stub GPU sin codigo)," "  - lbs_dbg_ext (GPS socket), com.xiaomi.ugd (codeless GPU stub),") -ForegroundColor DarkGray
-    Write-Host (T "    com.miui.powerinsight (lo enlaza system_server), com.xiaomi.account" "    com.miui.powerinsight (bound by system_server), com.xiaomi.account") -ForegroundColor DarkGray
-    Write-Host (T "    (0 MB sin sesion), com.xiaomi.finddevice (bootloop) y BeautyService." "    (0 MB signed out), com.xiaomi.finddevice (bootloop) & BeautyService.") -ForegroundColor DarkGray
+    Write-Host (T "  - lbs_dbg_ext (GPS), netdiag, miteelog (TEE), getdump_hal, aee_aed*," "  - lbs_dbg_ext (GPS), netdiag, miteelog (TEE), getdump_hal, aee_aed*,") -ForegroundColor DarkGray
+    Write-Host (T "    com.xiaomi.ugd, com.miui.powerinsight, com.xiaomi.joyose," "    com.xiaomi.ugd, com.miui.powerinsight, com.xiaomi.joyose,") -ForegroundColor DarkGray
+    Write-Host (T "    com.xiaomi.account, com.xiaomi.finddevice (bootloop), BeautyService," "    com.xiaomi.account, com.xiaomi.finddevice (bootloop), BeautyService,") -ForegroundColor DarkGray
+    Write-Host (T "    Google App y Gemini." "    Google App and Gemini.") -ForegroundColor DarkGray
     Write-Host ""
-    Write-Host (T " [DESHACER]: Opcion E -> 6 restaura TODO en orden inverso seguro." " [UNDO]: Option E -> 6 restores EVERYTHING in safe reverse order.") -ForegroundColor Green
+    Write-Host (T " [DESHACER]: Opcion E -> 8 restaura TODO en orden inverso seguro." " [UNDO]: Option E -> 8 restores EVERYTHING in safe reverse order.") -ForegroundColor Green
     Write-Host "------------------------------------------------------------------------" -ForegroundColor DarkGray
 }
 
@@ -380,13 +424,15 @@ function Show-ExtraCleanSubmenu {
         $st = Get-DeviceStatus
         Show-Header -Status $st
         Write-Host ""
-        Write-Host (T " [SUBMENU: LIMPIEZA EXTRA AVANZADA - GRUPO 1 Y GRUPO 2]" " [SUBMENU: ADVANCED EXTRA CLEAN - GROUP 1 & GROUP 2]") -ForegroundColor Yellow
-        Write-Host (T "  1) Ver descripcion detallada (que hace, persistencia y que se conserva)" "  1) View detailed description (what it does, persistence & what is kept)")
-        Write-Host (T "  2) Aplicar Grupo 1 (Recomendado: ads/APK flags, MIS, 4 daemons, 7 providers)" "  2) Apply Group 1 (Recommended: ads/APK flags, MIS, 4 daemons, 7 providers)")
+        Write-Host (T " [SUBMENU: LIMPIEZA EXTRA AVANZADA - GRUPOS 1, 2A, 2B, 2C Y DNS]" " [SUBMENU: ADVANCED EXTRA CLEAN - GROUPS 1, 2A, 2B, 2C & DNS]") -ForegroundColor Yellow
+        Write-Host (T "  1) Ver descripcion detallada (que hace, persistencia y 2 ajustes Google)" "  1) View detailed description (what it does, persistence & 2 Google toggles)")
+        Write-Host (T "  2) Aplicar Grupo 1 (Ads/APK/AAID, AdServices, MIS, 6 daemons, 7 providers)" "  2) Apply Group 1 (Ads/APK/AAID, AdServices, MIS, 6 daemons, 7 providers)")
         Write-Host (T "  3) Aplicar Grupo 2A - Pareja Antivirus (GuardService + GuardProvider)" "  3) Apply Group 2A - Antivirus Pair (GuardService + GuardProvider)")
         Write-Host (T "  4) Aplicar Grupo 2B - Pareja Mi Push (XMSFKeeper -> XMSF; FCM intacto)" "  4) Apply Group 2B - Mi Push Pair (XMSFKeeper -> XMSF; FCM intact)")
-        Write-Host (T "  5) Aplicar TODO (Grupo 1 + Grupo 2A + Grupo 2B)" "  5) Apply ALL (Group 1 + Group 2A + Group 2B)")
-        Write-Host (T "  6) Deshacer / Revertir TODA la limpieza extra (orden inverso seguro)" "  6) Undo / Revert ALL extra clean changes (safe reverse order)")
+        Write-Host (T "  5) Aplicar Grupo 2C - 6 apps opcionales + guardia ARCore (Google/Gemini OK)" "  5) Apply Group 2C - 6 optional apps + ARCore guard (Google/Gemini untouched)")
+        Write-Host (T "  6) Configurar DNS Privado DoT (AdGuard / personalizado / restaurar stock)" "  6) Configure Private DNS DoT (AdGuard / custom / restore stock)")
+        Write-Host (T "  7) Aplicar TODO (Grupo 1 + 2A + 2B + 2C; pregunta por AdGuard DNS)" "  7) Apply ALL (Group 1 + 2A + 2B + 2C; prompts for AdGuard DNS)")
+        Write-Host (T "  8) Deshacer / Revertir TODA la limpieza extra (orden inverso seguro)" "  8) Undo / Revert ALL extra clean changes (safe reverse order)")
         Write-Host (T "  0) Volver al menu principal" "  0) Return to main menu")
         Write-Host ""
         Write-Host "------------------------------------------------------------------------" -ForegroundColor DarkGray
@@ -403,7 +449,7 @@ function Show-ExtraCleanSubmenu {
             }
             "2" {
                 Write-Host ""
-                if (Confirm-Action (T "Aplicar Grupo 1 (persistente en reinicios, 0 bucles)? (S/N)" "Apply Group 1 (persistent across reboots, 0 retry loops)? (Y/N)")) {
+                if (Confirm-Action (T "Aplicar Grupo 1 (6 daemons, AdServices y persistencia)? (S/N)" "Apply Group 1 (6 daemons, AdServices & persistence)? (Y/N)")) {
                     Invoke-Script01 -OnlyExtraCleanGroup1
                 } else {
                     Write-Host $cancelSubMsg -ForegroundColor Gray
@@ -430,14 +476,57 @@ function Show-ExtraCleanSubmenu {
             }
             "5" {
                 Write-Host ""
-                if (Confirm-Action (T "Aplicar TODO (Grupo 1 + 2A + 2B, persistente y reversible)? (S/N)" "Apply ALL (Group 1 + 2A + 2B, persistent & reversible)? (Y/N)")) {
-                    Invoke-Script01 -OnlyExtraCleanAll
+                if (Confirm-Action (T "Deshabilitar las 6 apps opcionales de Grupo 2C + guardia ARCore? (S/N)" "Disable the 6 optional Group 2C apps + ARCore guard? (Y/N)")) {
+                    Invoke-Script01 -OnlyExtraCleanOptApps
                 } else {
                     Write-Host $cancelSubMsg -ForegroundColor Gray
                 }
                 Pause-Return $subReturnMsg
             }
             "6" {
+                Write-Host ""
+                Write-Host (T " [DNS PRIVADO DoT]:" " [PRIVATE DNS DoT]:") -ForegroundColor Cyan
+                Write-Host (T "  1) AdGuard DNS (dns.adguard-dns.com) [Recomendado]" "  1) AdGuard DNS (dns.adguard-dns.com) [Recommended]")
+                Write-Host (T "  2) Hostname DoT personalizado (ej. NextDNS / uBlockDNS)" "  2) Custom DoT hostname (e.g. NextDNS / uBlockDNS)")
+                Write-Host (T "  3) Restaurar modo automatico stock (opportunistic)" "  3) Restore stock automatic mode (opportunistic)")
+                Write-Host (T "  0) Cancelar" "  0) Cancel")
+                Write-Host ""
+                $dnsPick = Read-MenuInput (T "Elige una opcion" "Choose an option")
+                switch ($dnsPick) {
+                    "1" {
+                        Invoke-Script01 -OnlySetPrivateDns -PrivateDnsHost "dns.adguard-dns.com"
+                    }
+                    "2" {
+                        $customHost = Read-MenuInput (T "Ingresa el hostname DoT (ENTER para cancelar)" "Enter the DoT hostname (ENTER to cancel)")
+                        if ($customHost) {
+                            Invoke-Script01 -OnlySetPrivateDns -PrivateDnsHost $customHost
+                        } else {
+                            Write-Host $cancelSubMsg -ForegroundColor Gray
+                        }
+                    }
+                    "3" {
+                        Invoke-Script01 -OnlySetPrivateDns -PrivateDnsHost "opportunistic"
+                    }
+                    default {
+                        Write-Host $cancelSubMsg -ForegroundColor Gray
+                    }
+                }
+                Pause-Return $subReturnMsg
+            }
+            "7" {
+                Write-Host ""
+                if (Confirm-Action (T "Aplicar TODO (Grupo 1 + 2A + 2B + 2C, persistente y reversible)? (S/N)" "Apply ALL (Group 1 + 2A + 2B + 2C, persistent & reversible)? (Y/N)")) {
+                    Invoke-Script01 -OnlyExtraCleanAll
+                    Write-Host ""
+                    if (Confirm-Action (T "Deseas activar tambien DNS Privado AdGuard (dns.adguard-dns.com)? (S/N)" "Do you also want to enable AdGuard Private DNS (dns.adguard-dns.com)? (Y/N)")) {
+                        Invoke-Script01 -OnlySetPrivateDns -PrivateDnsHost "dns.adguard-dns.com"
+                    }
+                } else {
+                    Write-Host $cancelSubMsg -ForegroundColor Gray
+                }
+                Pause-Return $subReturnMsg
+            }
+            "8" {
                 Write-Host ""
                 if (Confirm-Action (T "Revertir TODA la limpieza extra y quitar el guardian de service.d? (S/N)" "Revert ALL extra clean changes and remove the service.d guard? (Y/N)")) {
                     Invoke-Script01 -OnlyRevertExtraClean
@@ -636,7 +725,7 @@ while ($true) {
     Write-Host (T "     (Restaura MiuiContacts/InCallUI/Messages de /product sin modulo KSU)" "     (Restores stock /product MiuiContacts/InCallUI/Messages without a KSU module)") -ForegroundColor DarkGray
     Write-Host (T "  G) Eliminar solo GetApps (com.xiaomi.mipicks) tras actualizar apps del sistema" "  G) Remove GetApps only (com.xiaomi.mipicks) after updating system apps")
     Write-Host (T "     (NO desinstala ninguna otra app; reversible con opcion 7)" "     (Uninstalls NOTHING else; reversible via option 7)") -ForegroundColor DarkGray
-    Write-Host (T "  E) Limpieza extra avanzada (Grupo 1 y Grupo 2: ads, daemons, MIS, AV, XMSF)" "  E) Advanced extra clean (Group 1 & Group 2: ads, daemons, MIS, AV, XMSF)")
+    Write-Host (T "  E) Limpieza extra avanzada (Grupo 1, 2A/2B/2C, AdServices, ARCore y DNS Privado)" "  E) Advanced extra clean (Group 1, 2A/2B/2C, AdServices, ARCore & Private DNS)")
     Write-Host (T "     (Submenu con descripcion detallada, persistencia en reinicios y deshacer)" "     (Submenu with detailed description, reboot persistence & undo option)") -ForegroundColor DarkGray
     Write-Host ""
     Write-Host (T " [PASO 2: POST-MODULOS KSU Y COMPILACION ART SPEED FINAL]" " [STEP 2: POST-KSU MODULES & FINAL ART SPEED COMPILATION]") -ForegroundColor Cyan

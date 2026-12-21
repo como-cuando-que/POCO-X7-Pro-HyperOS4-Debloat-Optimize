@@ -15,6 +15,9 @@ param(
     [switch]$OnlyExtraCleanGroup1,
     [switch]$OnlyExtraCleanAntivirus,
     [switch]$OnlyExtraCleanXmsf,
+    [switch]$OnlyExtraCleanOptApps,
+    [switch]$OnlySetPrivateDns,
+    [string]$PrivateDnsHost = "dns.adguard-dns.com",
     [switch]$OnlyExtraCleanAll,
     [switch]$OnlyRevertExtraClean
 )
@@ -29,11 +32,28 @@ $onlyCount = @(
     $OnlyArtCompile, $OnlyFixRustLauncherPoco, $OnlySwitchXiaomiTelephonyGlobal,
     $OnlyRemoveGetApps, $OnlyEnableAdbUsbSecurity, $OnlyRemoveMiuiInstaller,
     $OnlyExtraCleanGroup1, $OnlyExtraCleanAntivirus, $OnlyExtraCleanXmsf,
-    $OnlyExtraCleanAll, $OnlyRevertExtraClean | Where-Object { $_ }
+    $OnlyExtraCleanOptApps, $OnlySetPrivateDns, $OnlyExtraCleanAll,
+    $OnlyRevertExtraClean | Where-Object { $_ }
 ).Count
 if ($onlyCount -gt 1) {
     Write-Host (T "ERROR: No combines multiples flags -Only* en la misma ejecucion." "ERROR: Do not combine multiple -Only* flags in the same run.") -ForegroundColor Red
     exit 1
+}
+
+$dnsHostSafe = $PrivateDnsHost
+if ($null -eq $dnsHostSafe) { $dnsHostSafe = "" }
+$dnsHostSafe = $dnsHostSafe.Trim()
+if ($OnlySetPrivateDns) {
+    if (-not $dnsHostSafe) {
+        $dnsHostSafe = "dns.adguard-dns.com"
+    } elseif ($dnsHostSafe -match '^(opportunistic|auto|stock|off)$') {
+        $dnsHostSafe = $dnsHostSafe.ToLowerInvariant()
+    } elseif ($dnsHostSafe -notmatch '^[A-Za-z0-9]([A-Za-z0-9-]{0,61}[A-Za-z0-9])?(\.[A-Za-z0-9]([A-Za-z0-9-]{0,61}[A-Za-z0-9])?)+$') {
+        Write-Host (T "ERROR: Hostname de DNS Privado invalido: '$dnsHostSafe'. Usa un dominio valido (ej. dns.adguard-dns.com) o opportunistic/off." "ERROR: Invalid Private DNS hostname: '$dnsHostSafe'. Use a valid domain (e.g. dns.adguard-dns.com) or opportunistic/off.") -ForegroundColor Red
+        exit 1
+    }
+} else {
+    $dnsHostSafe = "dns.adguard-dns.com"
 }
 
 if ($OnlyArtCompile -and $SkipArtCompile -and -not $CompileUserApps) {
@@ -73,13 +93,17 @@ if ($OnlyFixRustLauncherPoco) {
 } elseif ($OnlyRemoveMiuiInstaller) {
     Write-Host (T "=== HyperOS 4 - Eliminar instalador duplicado de Xiaomi (com.miui.global.packageinstaller) ===" "=== HyperOS 4 - Remove Duplicate Xiaomi Installer (com.miui.global.packageinstaller) ===") -ForegroundColor Cyan
 } elseif ($OnlyExtraCleanGroup1) {
-    Write-Host (T "=== HyperOS 4 - Limpieza Extra Grupo 1 (Ads/APK flags, MIS, 4 daemons, 7 providers + persistencia) ===" "=== HyperOS 4 - Extra Clean Group 1 (Ads/APK flags, MIS, 4 daemons, 7 providers + persistence) ===") -ForegroundColor Cyan
+    Write-Host (T "=== HyperOS 4 - Limpieza Extra Grupo 1 (Ads/APK/AdServices, MIS, 6 daemons, 7 providers + persistencia) ===" "=== HyperOS 4 - Extra Clean Group 1 (Ads/APK/AdServices, MIS, 6 daemons, 7 providers + persistence) ===") -ForegroundColor Cyan
 } elseif ($OnlyExtraCleanAntivirus) {
     Write-Host (T "=== HyperOS 4 - Limpieza Extra Grupo 2A (Pareja Antivirus: GuardService + GuardProvider) ===" "=== HyperOS 4 - Extra Clean Group 2A (Antivirus pair: GuardService + GuardProvider) ===") -ForegroundColor Cyan
 } elseif ($OnlyExtraCleanXmsf) {
     Write-Host (T "=== HyperOS 4 - Limpieza Extra Grupo 2B (Pareja Mi Push: XMSFKeeper -> XMSF) ===" "=== HyperOS 4 - Extra Clean Group 2B (Mi Push pair: XMSFKeeper -> XMSF) ===") -ForegroundColor Cyan
+} elseif ($OnlyExtraCleanOptApps) {
+    Write-Host (T "=== HyperOS 4 - Limpieza Extra Grupo 2C (6 apps opcionales + bloqueo persistente ARCore) ===" "=== HyperOS 4 - Extra Clean Group 2C (6 optional apps + persistent ARCore guard) ===") -ForegroundColor Cyan
+} elseif ($OnlySetPrivateDns) {
+    Write-Host (T "=== HyperOS 4 - Configurar DNS Privado DoT ($dnsHostSafe) ===" "=== HyperOS 4 - Configure Private DNS DoT ($dnsHostSafe) ===") -ForegroundColor Cyan
 } elseif ($OnlyExtraCleanAll) {
-    Write-Host (T "=== HyperOS 4 - Limpieza Extra Completa (Grupo 1 + Grupo 2A + Grupo 2B + persistencia) ===" "=== HyperOS 4 - Full Extra Clean (Group 1 + Group 2A + Group 2B + persistence) ===") -ForegroundColor Cyan
+    Write-Host (T "=== HyperOS 4 - Limpieza Extra Completa (Grupo 1 + 2A + 2B + 2C + persistencia) ===" "=== HyperOS 4 - Full Extra Clean (Group 1 + 2A + 2B + 2C + persistence) ===") -ForegroundColor Cyan
 } elseif ($OnlyRevertExtraClean) {
     Write-Host (T "=== HyperOS 4 - Revertir TODA la Limpieza Extra (orden inverso seguro) ===" "=== HyperOS 4 - Revert ALL Extra Clean (safe reverse order) ===") -ForegroundColor Yellow
 } elseif ($OnlyArtCompile) {
@@ -96,16 +120,18 @@ $onlyRmMiuiInstFlg  = if ($OnlyRemoveMiuiInstaller) { "1" } else { "0" }
 $onlyExtraG1Flg     = if ($OnlyExtraCleanGroup1) { "1" } else { "0" }
 $onlyExtraAvFlg     = if ($OnlyExtraCleanAntivirus) { "1" } else { "0" }
 $onlyExtraXmsfFlg   = if ($OnlyExtraCleanXmsf) { "1" } else { "0" }
+$onlyExtraOptFlg    = if ($OnlyExtraCleanOptApps) { "1" } else { "0" }
+$onlyPrivDnsFlg     = if ($OnlySetPrivateDns) { "1" } else { "0" }
 $onlyExtraAllFlg    = if ($OnlyExtraCleanAll) { "1" } else { "0" }
 $onlyRevertExtraFlg = if ($OnlyRevertExtraClean) { "1" } else { "0" }
-$onlyAnyExtra       = ($OnlyExtraCleanGroup1 -or $OnlyExtraCleanAntivirus -or $OnlyExtraCleanXmsf -or $OnlyExtraCleanAll -or $OnlyRevertExtraClean)
+$onlyAnyExtra       = ($OnlyExtraCleanGroup1 -or $OnlyExtraCleanAntivirus -or $OnlyExtraCleanXmsf -or $OnlyExtraCleanOptApps -or $OnlySetPrivateDns -or $OnlyExtraCleanAll -or $OnlyRevertExtraClean)
 $onlyArtFlag        = if ($OnlyArtCompile) { "1" } else { "0" }
 $extraHos4Flag      = if ($SkipExtraHos4) { "0" } else { "1" }
 $removeGetAppsFlg   = if ($RemoveGetApps) { "1" } else { "0" }
 $artFlag            = if ($SkipArtCompile -or $OnlyFixRustLauncherPoco -or $OnlySwitchXiaomiTelephonyGlobal -or $OnlyRemoveGetApps -or $OnlyEnableAdbUsbSecurity -or $OnlyRemoveMiuiInstaller -or $onlyAnyExtra) { "0" } else { "1" }
 $userArtFlag        = if ($CompileUserApps -and -not $OnlyFixRustLauncherPoco -and -not $OnlySwitchXiaomiTelephonyGlobal -and -not $OnlyRemoveGetApps -and -not $OnlyEnableAdbUsbSecurity -and -not $OnlyRemoveMiuiInstaller -and -not $onlyAnyExtra) { "1" } else { "0" }
 
-$header = "su -c '`nSCRIPT_LANG=$Lang`nONLY_FIX_LAUNCHER=$onlyFixLchFlag`nONLY_XIAOMI_TEL_GLOBAL=$onlyXiaomiTelFlg`nONLY_REMOVE_GETAPPS=$onlyRmGetAppsFlg`nONLY_ADB_USB_SEC=$onlyAdbUsbSecFlg`nONLY_REMOVE_MIUI_INST=$onlyRmMiuiInstFlg`nONLY_EXTRA_G1=$onlyExtraG1Flg`nONLY_EXTRA_AV=$onlyExtraAvFlg`nONLY_EXTRA_XMSF=$onlyExtraXmsfFlg`nONLY_EXTRA_ALL=$onlyExtraAllFlg`nONLY_REVERT_EXTRA=$onlyRevertExtraFlg`nONLY_ART=$onlyArtFlag`nDO_EXTRA_HOS4=$extraHos4Flag`nDO_REMOVE_GETAPPS=$removeGetAppsFlg`nDO_ART=$artFlag`nDO_USER_ART=$userArtFlag`n"
+$header = "su -c '`nSCRIPT_LANG=$Lang`nONLY_FIX_LAUNCHER=$onlyFixLchFlag`nONLY_XIAOMI_TEL_GLOBAL=$onlyXiaomiTelFlg`nONLY_REMOVE_GETAPPS=$onlyRmGetAppsFlg`nONLY_ADB_USB_SEC=$onlyAdbUsbSecFlg`nONLY_REMOVE_MIUI_INST=$onlyRmMiuiInstFlg`nONLY_EXTRA_G1=$onlyExtraG1Flg`nONLY_EXTRA_AV=$onlyExtraAvFlg`nONLY_EXTRA_XMSF=$onlyExtraXmsfFlg`nONLY_EXTRA_OPT=$onlyExtraOptFlg`nONLY_PRIVATE_DNS=$onlyPrivDnsFlg`nPRIVATE_DNS_HOST=$dnsHostSafe`nONLY_EXTRA_ALL=$onlyExtraAllFlg`nONLY_REVERT_EXTRA=$onlyRevertExtraFlg`nONLY_ART=$onlyArtFlag`nDO_EXTRA_HOS4=$extraHos4Flag`nDO_REMOVE_GETAPPS=$removeGetAppsFlg`nDO_ART=$artFlag`nDO_USER_ART=$userArtFlag`n"
 
 $body = @'
 msg() {
@@ -391,14 +417,62 @@ com.miui.securitycenter/com.miui.push.service.SecFirebaseMessagingService
 "
 
 EXTRA_GUARD="/data/adb/service.d/hos4_extra_clean_persist.sh"
+EXTRA_G1_MARK="/data/adb/.hos4_extra_g1"
+EXTRA_ARCORE_MARK="/data/adb/.hos4_disable_arcore"
+ADSERVICES_TRUE_KEYS="global_kill_switch adid_kill_switch topics_kill_switch measurement_kill_switch fledge_select_ads_kill_switch fledge_custom_audience_service_kill_switch background_jobs_logging_kill_switch"
+G2C_OPT_PKGS="com.google.android.setupwizard com.miui.vsimcore com.google.android.healthconnect.controller com.google.android.health.connect.backuprestore com.google.android.tts com.google.ar.core"
+
+install_extra_guard() {
+  mkdir -p /data/adb/service.d
+  cat << EXTRAPERSISTEOF > /data/adb/service.d/hos4_extra_clean_persist.sh
+#!/system/bin/sh
+# Guardian persistente de Limpieza Extra (Grupo 1 + telemetria/daemons MTK + AdServices + ARCore) para HyperOS 4 (rodin).
+# Cero montajes extra en /proc/mounts (compatible con SUSFS; reversible con E -> 8 o script 02).
+i=0
+while [ "\$(getprop sys.boot_completed)" != "1" ] && [ "\$i" -lt 60 ]; do
+  sleep 2
+  i=\$((i + 1))
+done
+sleep 8
+if [ -f /data/adb/.hos4_extra_g1 ]; then
+  settings put global personalized_ad_enabled 0 >/dev/null 2>&1 || true
+  settings put global upload_apk_enable 0 >/dev/null 2>&1 || true
+  settings delete global ad_aaid >/dev/null 2>&1 || true
+  settings put global activity_starts_logging_enabled 0 >/dev/null 2>&1 || true
+  setprop persist.vendor.connsys.coredump.mode 0 >/dev/null 2>&1 || true
+  setprop vendor.mtklog.enabled.mobile_log_d 0 >/dev/null 2>&1 || true
+  for svc in bt_dump wifi_dump emdlogger charge_logger mobile_log_d vendor.mbrain-default; do
+    stop "\$svc" >/dev/null 2>&1 || true
+  done
+  device_config set_sync_disabled_for_tests persistent >/dev/null 2>&1 || true
+  for k in global_kill_switch adid_kill_switch topics_kill_switch measurement_kill_switch fledge_select_ads_kill_switch fledge_custom_audience_service_kill_switch background_jobs_logging_kill_switch; do
+    device_config put adservices "\$k" true >/dev/null 2>&1 || true
+  done
+  device_config put adservices adservice_enabled false >/dev/null 2>&1 || true
+fi
+if [ -f /data/adb/.hos4_disable_arcore ]; then
+  if pm list packages -e --user 0 2>/dev/null | grep -q "^package:com\.google\.ar\.core\$"; then
+    am force-stop com.google.ar.core >/dev/null 2>&1 || true
+    pm disable-user --user 0 com.google.ar.core >/dev/null 2>&1 || true
+  fi
+fi
+exit 0
+EXTRAPERSISTEOF
+  chmod 0755 "$EXTRA_GUARD"
+  chown root:root "$EXTRA_GUARD" 2>/dev/null || true
+  msg "  OK: Guardian persistente actualizado en $EXTRA_GUARD" \
+      "  OK: Persistence guard updated at $EXTRA_GUARD"
+}
 
 apply_extra_g1() {
-  msg "--- [GRUPO 1] Flags de anuncios/APK, MIS, 4 daemons y 7 providers SecurityCenter ---" \
-      "--- [GROUP 1] Ad/APK flags, MIS, 4 diagnostic daemons & 7 SecurityCenter providers ---"
+  msg "--- [GRUPO 1] Flags ads/APK/AAID, AdServices, MIS, 6 daemons y 7 providers SecurityCenter ---" \
+      "--- [GROUP 1] Ad/APK/AAID flags, AdServices, MIS, 6 diagnostic daemons & 7 SecurityCenter providers ---"
 
   settings put global personalized_ad_enabled 0
   settings put global upload_apk_enable 0
-  echo "  OK: global.personalized_ad_enabled=0 | global.upload_apk_enable=0"
+  settings delete global ad_aaid >/dev/null 2>&1 || true
+  settings put global activity_starts_logging_enabled 0
+  echo "  OK: personalized_ad_enabled=0 | upload_apk_enable=0 | ad_aaid=deleted | activity_starts_logging_enabled=0"
 
   if pm path com.xiaomi.mis >/dev/null 2>&1; then
     res=$(pm uninstall --user 0 com.xiaomi.mis 2>&1)
@@ -408,10 +482,23 @@ apply_extra_g1() {
   fi
 
   setprop persist.vendor.connsys.coredump.mode 0
-  for svc in bt_dump wifi_dump emdlogger charge_logger; do
+  setprop vendor.mtklog.enabled.mobile_log_d 0
+  for svc in bt_dump wifi_dump emdlogger charge_logger mobile_log_d vendor.mbrain-default; do
     stop "$svc" 2>/dev/null || true
     echo "  STOPPED: $svc -> $(getprop init.svc.$svc)"
   done
+
+  device_config set_sync_disabled_for_tests persistent >/dev/null 2>&1 || true
+  ad_ok=0
+  for k in $ADSERVICES_TRUE_KEYS; do
+    if device_config put adservices "$k" true >/dev/null 2>&1; then
+      ad_ok=$((ad_ok+1))
+    fi
+  done
+  if device_config put adservices adservice_enabled false >/dev/null 2>&1; then
+    ad_ok=$((ad_ok+1))
+  fi
+  echo "  ADSERVICES_KILL_SWITCHES_OK=$ad_ok/8 | sync=$(device_config get_sync_disabled_for_tests 2>/dev/null)"
 
   if pm path com.miui.securitycenter >/dev/null 2>&1; then
     c_ok=0; c_skip=0
@@ -430,30 +517,9 @@ apply_extra_g1() {
     echo "  SKIP: com.miui.securitycenter not found"
   fi
 
-  mkdir -p /data/adb/service.d
-  cat << EXTRAPERSISTEOF > /data/adb/service.d/hos4_extra_clean_persist.sh
-#!/system/bin/sh
-# Guardian persistente de Limpieza Extra (Grupo 1) para HyperOS 4 (rodin).
-# Mantiene apagados los daemons de logs/volcados y flags de anuncios en cada arranque.
-# Cero montajes extra en /proc/mounts (compatible con SUSFS; reversible con E -> 6 o script 02).
-i=0
-while [ "\$(getprop sys.boot_completed)" != "1" ] && [ "\$i" -lt 60 ]; do
-  sleep 2
-  i=\$((i + 1))
-done
-sleep 8
-settings put global personalized_ad_enabled 0 >/dev/null 2>&1 || true
-settings put global upload_apk_enable 0 >/dev/null 2>&1 || true
-setprop persist.vendor.connsys.coredump.mode 0 >/dev/null 2>&1 || true
-for svc in bt_dump wifi_dump emdlogger charge_logger; do
-  stop "\$svc" >/dev/null 2>&1 || true
-done
-exit 0
-EXTRAPERSISTEOF
-  chmod 0755 "$EXTRA_GUARD"
-  chown root:root "$EXTRA_GUARD" 2>/dev/null || true
-  msg "  OK: Guardian persistente instalado en $EXTRA_GUARD" \
-      "  OK: Persistence guard installed at $EXTRA_GUARD"
+  mkdir -p /data/adb
+  : > "$EXTRA_G1_MARK"
+  install_extra_guard
   echo "EXTRA_G1_OK=1"
 }
 
@@ -524,17 +590,76 @@ apply_extra_xmsf() {
   echo "EXTRA_XMSF_OK=1"
 }
 
+apply_extra_opt_apps() {
+  msg "--- [GRUPO 2C] 6 apps opcionales deshabilitadas + bloqueo persistente ARCore ---" \
+      "--- [GROUP 2C] 6 optional apps disabled + persistent ARCore anti-reinstall guard ---"
+
+  for pkg in $G2C_OPT_PKGS; do
+    if pm path "$pkg" >/dev/null 2>&1; then
+      if [ "$pkg" = "com.google.ar.core" ]; then
+        pm clear com.google.ar.core >/dev/null 2>&1 || true
+      fi
+      am force-stop "$pkg" 2>/dev/null || true
+      res=$(pm disable-user --user 0 "$pkg" 2>&1)
+      echo "  $pkg -> $res"
+    else
+      echo "  $pkg -> already absent"
+    fi
+  done
+
+  msg "  NOTA: com.google.ar.core se DESHABILITA (no se desinstala) para evitar reinstalacion automatica desde Play Store." \
+      "  NOTE: com.google.ar.core is DISABLED (not uninstalled) so Play Store will not auto-reinstall it."
+  msg "  NOTA: Google App (googlequicksearchbox) y Gemini (bard) permanecen intactos." \
+      "  NOTE: Google App (googlequicksearchbox) and Gemini (bard) remain untouched."
+
+  mkdir -p /data/adb
+  : > "$EXTRA_ARCORE_MARK"
+  install_extra_guard
+  echo "EXTRA_OPT_APPS_OK=1"
+}
+
+apply_private_dns() {
+  msg "--- [DNS PRIVADO] Configurando DNS Privado DoT: $PRIVATE_DNS_HOST ---" \
+      "--- [PRIVATE DNS] Configuring DoT Private DNS: $PRIVATE_DNS_HOST ---"
+
+  case "$PRIVATE_DNS_HOST" in
+    opportunistic|auto|stock)
+      settings put global private_dns_mode opportunistic
+      settings delete global private_dns_specifier >/dev/null 2>&1 || true
+      ;;
+    off)
+      settings put global private_dns_mode off
+      settings delete global private_dns_specifier >/dev/null 2>&1 || true
+      ;;
+    *)
+      settings put global private_dns_mode hostname
+      settings put global private_dns_specifier "$PRIVATE_DNS_HOST"
+      ;;
+  esac
+  echo "  private_dns_mode=$(settings get global private_dns_mode 2>/dev/null)"
+  echo "  private_dns_specifier=$(settings get global private_dns_specifier 2>/dev/null)"
+  echo "PRIVATE_DNS_OK=1"
+}
+
 revert_extra_all() {
   msg "--- [REVERTIR] Restaurando TODA la Limpieza Extra en orden inverso seguro ---" \
       "--- [REVERT] Restoring ALL Extra Clean changes in safe reverse order ---"
 
-  rm -f "$EXTRA_GUARD" 2>/dev/null || true
-  echo "  OK: $EXTRA_GUARD removed"
+  rm -f "$EXTRA_GUARD" "$EXTRA_G1_MARK" "$EXTRA_ARCORE_MARK" 2>/dev/null || true
+  echo "  OK: $EXTRA_GUARD and marker files removed"
 
   setprop persist.vendor.connsys.coredump.mode 1
+  setprop vendor.mtklog.enabled.mobile_log_d 1
   settings put global personalized_ad_enabled 2
   settings put global upload_apk_enable 1
-  echo "  OK: connsys.coredump.mode=1 | personalized_ad_enabled=2 | upload_apk_enable=1"
+  settings put global activity_starts_logging_enabled 1
+  echo "  OK: connsys_dump=1 | mobile_log_d=1 | ads=2 | upload_apk=1 | activity_starts_logging=1"
+
+  device_config set_sync_disabled_for_tests none >/dev/null 2>&1 || true
+  for k in $ADSERVICES_TRUE_KEYS adservice_enabled; do
+    device_config delete adservices "$k" >/dev/null 2>&1 || true
+  done
+  echo "  OK: AdServices device_config overrides deleted | sync=none"
 
   cmd package install-existing --user 0 com.xiaomi.mis >/dev/null 2>&1 || true
   pm enable com.xiaomi.mis >/dev/null 2>&1 || true
@@ -577,6 +702,26 @@ revert_extra_all() {
   cmd package install-existing --user 0 com.xiaomi.xmsfkeeper >/dev/null 2>&1 || true
   pm enable com.xiaomi.xmsfkeeper >/dev/null 2>&1 || true
   echo "  OK: com.xiaomi.xmsfkeeper restored"
+
+  # Grupo 2C: rehabilitar las 6 apps opcionales
+  for pkg in $G2C_OPT_PKGS; do
+    if pm path "$pkg" >/dev/null 2>&1; then
+      pm enable "$pkg" >/dev/null 2>&1 || true
+      echo "  OK: $pkg re-enabled"
+    fi
+  done
+
+  # DNS Privado: solo revertir automaticamente si estaba en dns.adguard-dns.com
+  cur_dns_mode=$(settings get global private_dns_mode 2>/dev/null)
+  cur_dns_host=$(settings get global private_dns_specifier 2>/dev/null)
+  if [ "$cur_dns_mode" = "hostname" ] && [ "$cur_dns_host" = "dns.adguard-dns.com" ]; then
+    settings put global private_dns_mode opportunistic
+    settings delete global private_dns_specifier >/dev/null 2>&1 || true
+    echo "  OK: Private DNS restored to opportunistic (removed dns.adguard-dns.com)"
+  elif [ "$cur_dns_mode" = "hostname" ]; then
+    msg "  NOTA: DNS Privado personalizado ($cur_dns_host) conservado; usa E -> 6 para restaurarlo si deseas." \
+        "  NOTE: Custom Private DNS ($cur_dns_host) kept untouched; use E -> 6 to reset it if desired."
+  fi
   echo "EXTRA_REVERT_OK=1"
 }
 
@@ -592,10 +737,19 @@ if [ "$ONLY_EXTRA_XMSF" = "1" ]; then
   apply_extra_xmsf
   exit 0
 fi
+if [ "$ONLY_EXTRA_OPT" = "1" ]; then
+  apply_extra_opt_apps
+  exit 0
+fi
+if [ "$ONLY_PRIVATE_DNS" = "1" ]; then
+  apply_private_dns
+  exit 0
+fi
 if [ "$ONLY_EXTRA_ALL" = "1" ]; then
   apply_extra_g1
   apply_extra_av
   apply_extra_xmsf
+  apply_extra_opt_apps
   exit 0
 fi
 if [ "$ONLY_REVERT_EXTRA" = "1" ]; then
@@ -835,16 +989,22 @@ if ($OnlyFixRustLauncherPoco) {
     Write-Host (T "Si necesitas restaurarlo despues: adb shell cmd package install-existing com.miui.global.packageinstaller (o usa la opcion 7 del menu)." "To restore it later: adb shell cmd package install-existing com.miui.global.packageinstaller (or use menu option 7).") -ForegroundColor Gray
 } elseif ($OnlyExtraCleanGroup1) {
     Write-Host (T "Listo. Grupo 1 aplicado con persistencia automatica (/data/adb/service.d/hos4_extra_clean_persist.sh). Reinicia cuando quieras para comprobarlo." "Done. Group 1 applied with automatic reboot persistence (/data/adb/service.d/hos4_extra_clean_persist.sh). Reboot anytime to verify.") -ForegroundColor Green
-    Write-Host (T "Reversible al 100% con opcion E -> 6 del menu (o -OnlyRevertExtraClean)." "100% reversible via menu option E -> 6 (or -OnlyRevertExtraClean).") -ForegroundColor Gray
+    Write-Host (T "Reversible al 100% con opcion E -> 8 del menu (o -OnlyRevertExtraClean)." "100% reversible via menu option E -> 8 (or -OnlyRevertExtraClean).") -ForegroundColor Gray
 } elseif ($OnlyExtraCleanAntivirus) {
     Write-Host (T "Listo. Pareja Antivirus (GuardService + GuardProvider) desactivada de forma persistente sin bucles de reintento." "Done. Antivirus pair (GuardService + GuardProvider) persistently disabled with zero retry loops.") -ForegroundColor Green
-    Write-Host (T "Reversible al 100% con opcion E -> 6 del menu (o -OnlyRevertExtraClean)." "100% reversible via menu option E -> 6 (or -OnlyRevertExtraClean).") -ForegroundColor Gray
+    Write-Host (T "Reversible al 100% con opcion E -> 8 del menu (o -OnlyRevertExtraClean)." "100% reversible via menu option E -> 8 (or -OnlyRevertExtraClean).") -ForegroundColor Gray
 } elseif ($OnlyExtraCleanXmsf) {
     Write-Host (T "Listo. Pareja Mi Push (XMSFKeeper -> XMSF + receivers) desactivada de forma persistente. Google FCM sigue intacto." "Done. Mi Push pair (XMSFKeeper -> XMSF + receivers) persistently disabled. Google FCM remains intact.") -ForegroundColor Green
-    Write-Host (T "Reversible al 100% con opcion E -> 6 del menu (o -OnlyRevertExtraClean)." "100% reversible via menu option E -> 6 (or -OnlyRevertExtraClean).") -ForegroundColor Gray
+    Write-Host (T "Reversible al 100% con opcion E -> 8 del menu (o -OnlyRevertExtraClean)." "100% reversible via menu option E -> 8 (or -OnlyRevertExtraClean).") -ForegroundColor Gray
+} elseif ($OnlyExtraCleanOptApps) {
+    Write-Host (T "Listo. Grupo 2C aplicado: 6 apps opcionales deshabilitadas y guardian anti-reactivacion ARCore activo." "Done. Group 2C applied: 6 optional apps disabled and ARCore anti-reinstall guard active.") -ForegroundColor Green
+    Write-Host (T "Reversible al 100% con opcion E -> 8 del menu (o -OnlyRevertExtraClean)." "100% reversible via menu option E -> 8 (or -OnlyRevertExtraClean).") -ForegroundColor Gray
+} elseif ($OnlySetPrivateDns) {
+    Write-Host (T "Listo. DNS Privado DoT configurado en '$dnsHostSafe'." "Done. Private DNS DoT configured to '$dnsHostSafe'.") -ForegroundColor Green
+    Write-Host (T "Para restaurar a automatico stock usa: opcion E -> 6 (o -OnlySetPrivateDns -PrivateDnsHost opportunistic)." "To restore stock automatic mode use: option E -> 6 (or -OnlySetPrivateDns -PrivateDnsHost opportunistic).") -ForegroundColor Gray
 } elseif ($OnlyExtraCleanAll) {
-    Write-Host (T "Listo. Limpieza Extra completa (Grupo 1 + 2A + 2B) aplicada con persistencia en reinicios." "Done. Full Extra Clean (Group 1 + 2A + 2B) applied with reboot persistence.") -ForegroundColor Green
-    Write-Host (T "Reversible al 100% con opcion E -> 6 del menu (o -OnlyRevertExtraClean). Reinicia para consolidar todo." "100% reversible via menu option E -> 6 (or -OnlyRevertExtraClean). Reboot to finalize.") -ForegroundColor Gray
+    Write-Host (T "Listo. Limpieza Extra completa (Grupo 1 + 2A + 2B + 2C) aplicada con persistencia en reinicios." "Done. Full Extra Clean (Group 1 + 2A + 2B + 2C) applied with reboot persistence.") -ForegroundColor Green
+    Write-Host (T "Reversible al 100% con opcion E -> 8 del menu (o -OnlyRevertExtraClean). Reinicia para consolidar todo." "100% reversible via menu option E -> 8 (or -OnlyRevertExtraClean). Reboot to finalize.") -ForegroundColor Gray
 } elseif ($OnlyRevertExtraClean) {
     Write-Host (T "Listo. Toda la Limpieza Extra revertida en orden inverso seguro. Reinicia el equipo para restaurar los daemons stock." "Done. All Extra Clean changes reverted in safe reverse order. Reboot the device to restore stock daemons.") -ForegroundColor Green
 } elseif ($OnlyArtCompile) {
