@@ -376,7 +376,8 @@ function Show-ExtraCleanDescription {
     Write-Host (T "    MonthReport y SettingsCloudBackupService. (Cero UI tocada)." "    MonthReport and SettingsCloudBackupService. (Zero UI touched).") -ForegroundColor DarkGray
     Write-Host ""
     Write-Host (T " [GRUPO 2A] Pareja Antivirus Xiaomi (apagados en conjunto = 0 bucles):" " [GROUP 2A] Xiaomi Antivirus Pair (disabled together = 0 retry loops):") -ForegroundColor Yellow
-    Write-Host (T "  - Desactiva SecurityCenter GuardService, DialogService y UpdaterReceiver" "  - Disables SecurityCenter GuardService, DialogService & UpdaterReceiver")
+    Write-Host (T "  - Desactiva 5 componentes: GuardService, DialogService, UpdaterReceiver," "  - Disables 5 components: GuardService, DialogService, UpdaterReceiver,")
+    Write-Host (T "    VirusAutoUpdateJobService y VirusScanJobService (cancela jobs 99/210620)" "    VirusAutoUpdateJobService & VirusScanJobService (cancels jobs 99/210620)") -ForegroundColor DarkGray
     Write-Host (T "    PRIMERO, y luego deshabilita com.miui.guardprovider + upload_apk_enable=0." "    FIRST, then disables com.miui.guardprovider + upload_apk_enable=0.") -ForegroundColor DarkGray
     Write-Host (T "  - Pierdes: escaneo antivirus al instalar APKs. Conservas: permisos, bateria," "  - You lose: APK antivirus scanning. You keep: permissions, battery,") -ForegroundColor DarkGray
     Write-Host (T "    Game Turbo, Barra lateral e Hyper Island." "    Game Turbo, Sidebar & Hyper Island.") -ForegroundColor DarkGray

@@ -409,6 +409,8 @@ AV_SECCENTER_CMPS="
 com.miui.securitycenter/com.miui.antivirus.service.GuardService
 com.miui.securitycenter/com.miui.antivirus.service.DialogService
 com.miui.securitycenter/com.miui.antivirus.receiver.UpdaterReceiver
+com.miui.securitycenter/com.miui.antivirus.service.VirusAutoUpdateJobService
+com.miui.securitycenter/com.miui.antivirus.service.VirusScanJobService
 "
 
 XMSF_SECCENTER_CMPS="
@@ -539,6 +541,8 @@ apply_extra_av() {
         echo "  SKIP: $cmp"
       fi
     done
+    cmd jobscheduler cancel -u 0 com.miui.securitycenter 99 >/dev/null 2>&1 || true
+    cmd jobscheduler cancel -u 0 com.miui.securitycenter 210620 >/dev/null 2>&1 || true
   fi
 
   if pm path com.miui.guardprovider >/dev/null 2>&1; then
