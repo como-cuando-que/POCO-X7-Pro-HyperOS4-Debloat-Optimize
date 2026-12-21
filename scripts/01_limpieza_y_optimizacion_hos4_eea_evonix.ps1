@@ -11,7 +11,12 @@ param(
     [switch]$OnlySwitchXiaomiTelephonyGlobal,
     [switch]$OnlyRemoveGetApps,
     [switch]$OnlyEnableAdbUsbSecurity,
-    [switch]$OnlyRemoveMiuiInstaller
+    [switch]$OnlyRemoveMiuiInstaller,
+    [switch]$OnlyExtraCleanGroup1,
+    [switch]$OnlyExtraCleanAntivirus,
+    [switch]$OnlyExtraCleanXmsf,
+    [switch]$OnlyExtraCleanAll,
+    [switch]$OnlyRevertExtraClean
 )
 
 $isEn = ($Lang -eq "en")
@@ -20,9 +25,14 @@ function T { param([string]$Es, [string]$En) if ($isEn) { return $En } return $E
 $adbArgs = @()
 if ($Serial) { $adbArgs += @("-s", $Serial) }
 
-$onlyCount = @($OnlyArtCompile, $OnlyFixRustLauncherPoco, $OnlySwitchXiaomiTelephonyGlobal, $OnlyRemoveGetApps, $OnlyEnableAdbUsbSecurity, $OnlyRemoveMiuiInstaller | Where-Object { $_ }).Count
+$onlyCount = @(
+    $OnlyArtCompile, $OnlyFixRustLauncherPoco, $OnlySwitchXiaomiTelephonyGlobal,
+    $OnlyRemoveGetApps, $OnlyEnableAdbUsbSecurity, $OnlyRemoveMiuiInstaller,
+    $OnlyExtraCleanGroup1, $OnlyExtraCleanAntivirus, $OnlyExtraCleanXmsf,
+    $OnlyExtraCleanAll, $OnlyRevertExtraClean | Where-Object { $_ }
+).Count
 if ($onlyCount -gt 1) {
-    Write-Host (T "ERROR: No combines -OnlyArtCompile, -OnlyFixRustLauncherPoco, -OnlySwitchXiaomiTelephonyGlobal, -OnlyRemoveGetApps, -OnlyEnableAdbUsbSecurity y -OnlyRemoveMiuiInstaller en la misma ejecucion." "ERROR: Do not combine -OnlyArtCompile, -OnlyFixRustLauncherPoco, -OnlySwitchXiaomiTelephonyGlobal, -OnlyRemoveGetApps, -OnlyEnableAdbUsbSecurity, and -OnlyRemoveMiuiInstaller in the same run.") -ForegroundColor Red
+    Write-Host (T "ERROR: No combines multiples flags -Only* en la misma ejecucion." "ERROR: Do not combine multiple -Only* flags in the same run.") -ForegroundColor Red
     exit 1
 }
 
@@ -62,6 +72,16 @@ if ($OnlyFixRustLauncherPoco) {
     Write-Host (T "=== HyperOS 4 - Activar Instalar via USB y Depuracion USB (Ajustes de seguridad) ===" "=== HyperOS 4 - Enable Install via USB & USB Debugging (Security Settings) ===") -ForegroundColor Cyan
 } elseif ($OnlyRemoveMiuiInstaller) {
     Write-Host (T "=== HyperOS 4 - Eliminar instalador duplicado de Xiaomi (com.miui.global.packageinstaller) ===" "=== HyperOS 4 - Remove Duplicate Xiaomi Installer (com.miui.global.packageinstaller) ===") -ForegroundColor Cyan
+} elseif ($OnlyExtraCleanGroup1) {
+    Write-Host (T "=== HyperOS 4 - Limpieza Extra Grupo 1 (Ads/APK flags, MIS, 4 daemons, 7 providers + persistencia) ===" "=== HyperOS 4 - Extra Clean Group 1 (Ads/APK flags, MIS, 4 daemons, 7 providers + persistence) ===") -ForegroundColor Cyan
+} elseif ($OnlyExtraCleanAntivirus) {
+    Write-Host (T "=== HyperOS 4 - Limpieza Extra Grupo 2A (Pareja Antivirus: GuardService + GuardProvider) ===" "=== HyperOS 4 - Extra Clean Group 2A (Antivirus pair: GuardService + GuardProvider) ===") -ForegroundColor Cyan
+} elseif ($OnlyExtraCleanXmsf) {
+    Write-Host (T "=== HyperOS 4 - Limpieza Extra Grupo 2B (Pareja Mi Push: XMSFKeeper -> XMSF) ===" "=== HyperOS 4 - Extra Clean Group 2B (Mi Push pair: XMSFKeeper -> XMSF) ===") -ForegroundColor Cyan
+} elseif ($OnlyExtraCleanAll) {
+    Write-Host (T "=== HyperOS 4 - Limpieza Extra Completa (Grupo 1 + Grupo 2A + Grupo 2B + persistencia) ===" "=== HyperOS 4 - Full Extra Clean (Group 1 + Group 2A + Group 2B + persistence) ===") -ForegroundColor Cyan
+} elseif ($OnlyRevertExtraClean) {
+    Write-Host (T "=== HyperOS 4 - Revertir TODA la Limpieza Extra (orden inverso seguro) ===" "=== HyperOS 4 - Revert ALL Extra Clean (safe reverse order) ===") -ForegroundColor Yellow
 } elseif ($OnlyArtCompile) {
     Write-Host (T "=== HyperOS 4 Global / EEA (OS4.0.2.0 / OS4.0.1.0) + EVONIX 4.6.1 - Solo Compilacion ART speed ===" "=== HyperOS 4 Global / EEA (OS4.0.2.0 / OS4.0.1.0) + EVONIX 4.6.1 - ART speed Compilation Only ===") -ForegroundColor Cyan
 } else {
@@ -73,13 +93,19 @@ $onlyXiaomiTelFlg   = if ($OnlySwitchXiaomiTelephonyGlobal) { "1" } else { "0" }
 $onlyRmGetAppsFlg   = if ($OnlyRemoveGetApps) { "1" } else { "0" }
 $onlyAdbUsbSecFlg   = if ($OnlyEnableAdbUsbSecurity) { "1" } else { "0" }
 $onlyRmMiuiInstFlg  = if ($OnlyRemoveMiuiInstaller) { "1" } else { "0" }
+$onlyExtraG1Flg     = if ($OnlyExtraCleanGroup1) { "1" } else { "0" }
+$onlyExtraAvFlg     = if ($OnlyExtraCleanAntivirus) { "1" } else { "0" }
+$onlyExtraXmsfFlg   = if ($OnlyExtraCleanXmsf) { "1" } else { "0" }
+$onlyExtraAllFlg    = if ($OnlyExtraCleanAll) { "1" } else { "0" }
+$onlyRevertExtraFlg = if ($OnlyRevertExtraClean) { "1" } else { "0" }
+$onlyAnyExtra       = ($OnlyExtraCleanGroup1 -or $OnlyExtraCleanAntivirus -or $OnlyExtraCleanXmsf -or $OnlyExtraCleanAll -or $OnlyRevertExtraClean)
 $onlyArtFlag        = if ($OnlyArtCompile) { "1" } else { "0" }
 $extraHos4Flag      = if ($SkipExtraHos4) { "0" } else { "1" }
 $removeGetAppsFlg   = if ($RemoveGetApps) { "1" } else { "0" }
-$artFlag            = if ($SkipArtCompile -or $OnlyFixRustLauncherPoco -or $OnlySwitchXiaomiTelephonyGlobal -or $OnlyRemoveGetApps -or $OnlyEnableAdbUsbSecurity -or $OnlyRemoveMiuiInstaller) { "0" } else { "1" }
-$userArtFlag        = if ($CompileUserApps -and -not $OnlyFixRustLauncherPoco -and -not $OnlySwitchXiaomiTelephonyGlobal -and -not $OnlyRemoveGetApps -and -not $OnlyEnableAdbUsbSecurity -and -not $OnlyRemoveMiuiInstaller) { "1" } else { "0" }
+$artFlag            = if ($SkipArtCompile -or $OnlyFixRustLauncherPoco -or $OnlySwitchXiaomiTelephonyGlobal -or $OnlyRemoveGetApps -or $OnlyEnableAdbUsbSecurity -or $OnlyRemoveMiuiInstaller -or $onlyAnyExtra) { "0" } else { "1" }
+$userArtFlag        = if ($CompileUserApps -and -not $OnlyFixRustLauncherPoco -and -not $OnlySwitchXiaomiTelephonyGlobal -and -not $OnlyRemoveGetApps -and -not $OnlyEnableAdbUsbSecurity -and -not $OnlyRemoveMiuiInstaller -and -not $onlyAnyExtra) { "1" } else { "0" }
 
-$header = "su -c '`nSCRIPT_LANG=$Lang`nONLY_FIX_LAUNCHER=$onlyFixLchFlag`nONLY_XIAOMI_TEL_GLOBAL=$onlyXiaomiTelFlg`nONLY_REMOVE_GETAPPS=$onlyRmGetAppsFlg`nONLY_ADB_USB_SEC=$onlyAdbUsbSecFlg`nONLY_REMOVE_MIUI_INST=$onlyRmMiuiInstFlg`nONLY_ART=$onlyArtFlag`nDO_EXTRA_HOS4=$extraHos4Flag`nDO_REMOVE_GETAPPS=$removeGetAppsFlg`nDO_ART=$artFlag`nDO_USER_ART=$userArtFlag`n"
+$header = "su -c '`nSCRIPT_LANG=$Lang`nONLY_FIX_LAUNCHER=$onlyFixLchFlag`nONLY_XIAOMI_TEL_GLOBAL=$onlyXiaomiTelFlg`nONLY_REMOVE_GETAPPS=$onlyRmGetAppsFlg`nONLY_ADB_USB_SEC=$onlyAdbUsbSecFlg`nONLY_REMOVE_MIUI_INST=$onlyRmMiuiInstFlg`nONLY_EXTRA_G1=$onlyExtraG1Flg`nONLY_EXTRA_AV=$onlyExtraAvFlg`nONLY_EXTRA_XMSF=$onlyExtraXmsfFlg`nONLY_EXTRA_ALL=$onlyExtraAllFlg`nONLY_REVERT_EXTRA=$onlyRevertExtraFlg`nONLY_ART=$onlyArtFlag`nDO_EXTRA_HOS4=$extraHos4Flag`nDO_REMOVE_GETAPPS=$removeGetAppsFlg`nDO_ART=$artFlag`nDO_USER_ART=$userArtFlag`n"
 
 $body = @'
 msg() {
@@ -342,6 +368,238 @@ if [ "$ONLY_REMOVE_MIUI_INST" = "1" ]; then
   exit 0
 fi
 
+# === LIMPIEZA EXTRA AVANZADA (GRUPO 1, GRUPO 2A ANTIVIRUS, GRUPO 2B XMSF, REVERSION TOTAL) ===
+G1_SECCENTER_CMPS="
+com.miui.securitycenter/com.facebook.ads.AudienceNetworkContentProvider
+com.miui.securitycenter/com.yandex.mobile.ads.core.initializer.MobileAdsInitializeProvider
+com.miui.securitycenter/io.appmetrica.analytics.internal.PreloadInfoContentProvider
+com.miui.securitycenter/com.xiaomi.miglobaladsdk.SdkInitProvider
+com.miui.securitycenter/.SystemAdContentProvider
+com.miui.securitycenter/com.miui.monthreport.MonthReportProvider
+com.miui.securitycenter/.cloudbackup.SettingsCloudBackupService
+"
+
+AV_SECCENTER_CMPS="
+com.miui.securitycenter/com.miui.antivirus.service.GuardService
+com.miui.securitycenter/com.miui.antivirus.service.DialogService
+com.miui.securitycenter/com.miui.antivirus.receiver.UpdaterReceiver
+"
+
+XMSF_SECCENTER_CMPS="
+com.miui.securitycenter/com.xiaomi.push.service.receivers.PingReceiver
+com.miui.securitycenter/com.miui.push.service.SecFirebaseMessagingService
+"
+
+EXTRA_GUARD="/data/adb/service.d/hos4_extra_clean_persist.sh"
+
+apply_extra_g1() {
+  msg "--- [GRUPO 1] Flags de anuncios/APK, MIS, 4 daemons y 7 providers SecurityCenter ---" \
+      "--- [GROUP 1] Ad/APK flags, MIS, 4 diagnostic daemons & 7 SecurityCenter providers ---"
+
+  settings put global personalized_ad_enabled 0
+  settings put global upload_apk_enable 0
+  echo "  OK: global.personalized_ad_enabled=0 | global.upload_apk_enable=0"
+
+  if pm path com.xiaomi.mis >/dev/null 2>&1; then
+    res=$(pm uninstall --user 0 com.xiaomi.mis 2>&1)
+    echo "  com.xiaomi.mis -> $res"
+  else
+    echo "  com.xiaomi.mis -> already absent"
+  fi
+
+  setprop persist.vendor.connsys.coredump.mode 0
+  for svc in bt_dump wifi_dump emdlogger charge_logger; do
+    stop "$svc" 2>/dev/null || true
+    echo "  STOPPED: $svc -> $(getprop init.svc.$svc)"
+  done
+
+  if pm path com.miui.securitycenter >/dev/null 2>&1; then
+    c_ok=0; c_skip=0
+    for cmp in $G1_SECCENTER_CMPS; do
+      [ -n "$cmp" ] || continue
+      if pm disable "$cmp" >/dev/null 2>&1; then
+        c_ok=$((c_ok+1))
+        echo "  DISABLED: $cmp"
+      else
+        c_skip=$((c_skip+1))
+        echo "  SKIP: $cmp"
+      fi
+    done
+    echo "  G1_PROVIDERS_OK=$c_ok G1_PROVIDERS_SKIP=$c_skip"
+  else
+    echo "  SKIP: com.miui.securitycenter not found"
+  fi
+
+  mkdir -p /data/adb/service.d
+  cat << EXTRAPERSISTEOF > /data/adb/service.d/hos4_extra_clean_persist.sh
+#!/system/bin/sh
+# Guardian persistente de Limpieza Extra (Grupo 1) para HyperOS 4 (rodin).
+# Mantiene apagados los daemons de logs/volcados y flags de anuncios en cada arranque.
+# Cero montajes extra en /proc/mounts (compatible con SUSFS; reversible con E -> 6 o script 02).
+i=0
+while [ "\$(getprop sys.boot_completed)" != "1" ] && [ "\$i" -lt 60 ]; do
+  sleep 2
+  i=\$((i + 1))
+done
+sleep 8
+settings put global personalized_ad_enabled 0 >/dev/null 2>&1 || true
+settings put global upload_apk_enable 0 >/dev/null 2>&1 || true
+setprop persist.vendor.connsys.coredump.mode 0 >/dev/null 2>&1 || true
+for svc in bt_dump wifi_dump emdlogger charge_logger; do
+  stop "\$svc" >/dev/null 2>&1 || true
+done
+exit 0
+EXTRAPERSISTEOF
+  chmod 0755 "$EXTRA_GUARD"
+  chown root:root "$EXTRA_GUARD" 2>/dev/null || true
+  msg "  OK: Guardian persistente instalado en $EXTRA_GUARD" \
+      "  OK: Persistence guard installed at $EXTRA_GUARD"
+  echo "EXTRA_G1_OK=1"
+}
+
+apply_extra_av() {
+  msg "--- [GRUPO 2A] Pareja Antivirus Xiaomi (GuardService -> GuardProvider, sin bucles) ---" \
+      "--- [GROUP 2A] Xiaomi Antivirus Pair (GuardService -> GuardProvider, no retry loops) ---"
+
+  settings put global upload_apk_enable 0
+  echo "  OK: global.upload_apk_enable=0"
+
+  if pm path com.miui.securitycenter >/dev/null 2>&1; then
+    for cmp in $AV_SECCENTER_CMPS; do
+      [ -n "$cmp" ] || continue
+      if pm disable "$cmp" >/dev/null 2>&1; then
+        echo "  DISABLED: $cmp"
+      else
+        echo "  SKIP: $cmp"
+      fi
+    done
+  fi
+
+  if pm path com.miui.guardprovider >/dev/null 2>&1; then
+    res=$(pm disable-user --user 0 com.miui.guardprovider 2>&1)
+    echo "  com.miui.guardprovider -> $res"
+  else
+    echo "  com.miui.guardprovider -> already absent"
+  fi
+  echo "EXTRA_AV_OK=1"
+}
+
+apply_extra_xmsf() {
+  msg "--- [GRUPO 2B] Pareja Mi Push (XMSFKeeper -> XMSF -> Receivers SecurityCenter) ---" \
+      "--- [GROUP 2B] Mi Push Pair (XMSFKeeper -> XMSF -> SecurityCenter Receivers) ---"
+
+  # 1. Deshabilitar PRIMERO xmsfkeeper (PERSISTENT) para evitar bucle intentando revivir xmsf
+  if pm path com.xiaomi.xmsfkeeper >/dev/null 2>&1; then
+    res=$(pm disable-user --user 0 com.xiaomi.xmsfkeeper 2>&1)
+    echo "  [1] com.xiaomi.xmsfkeeper -> $res"
+  else
+    echo "  [1] com.xiaomi.xmsfkeeper -> already absent"
+  fi
+
+  # 2. Luego deshabilitar xmsf
+  if pm path com.xiaomi.xmsf >/dev/null 2>&1; then
+    res=$(pm disable-user --user 0 com.xiaomi.xmsf 2>&1)
+    echo "  [2] com.xiaomi.xmsf -> $res"
+  else
+    echo "  [2] com.xiaomi.xmsf -> already absent"
+  fi
+
+  # 3. Receivers push en SecurityCenter
+  if pm path com.miui.securitycenter >/dev/null 2>&1; then
+    for cmp in $XMSF_SECCENTER_CMPS; do
+      [ -n "$cmp" ] || continue
+      if pm disable "$cmp" >/dev/null 2>&1; then
+        echo "  [3] DISABLED: $cmp"
+      else
+        echo "  [3] SKIP: $cmp"
+      fi
+    done
+  fi
+  msg "  NOTA: Google FCM (WhatsApp, Telegram, Gmail, Play Store) permanece 100% activo." \
+      "  NOTE: Google FCM (WhatsApp, Telegram, Gmail, Play Store) remains 100% active."
+  echo "EXTRA_XMSF_OK=1"
+}
+
+revert_extra_all() {
+  msg "--- [REVERTIR] Restaurando TODA la Limpieza Extra en orden inverso seguro ---" \
+      "--- [REVERT] Restoring ALL Extra Clean changes in safe reverse order ---"
+
+  rm -f "$EXTRA_GUARD" 2>/dev/null || true
+  echo "  OK: $EXTRA_GUARD removed"
+
+  setprop persist.vendor.connsys.coredump.mode 1
+  settings put global personalized_ad_enabled 2
+  settings put global upload_apk_enable 1
+  echo "  OK: connsys.coredump.mode=1 | personalized_ad_enabled=2 | upload_apk_enable=1"
+
+  cmd package install-existing --user 0 com.xiaomi.mis >/dev/null 2>&1 || true
+  pm enable com.xiaomi.mis >/dev/null 2>&1 || true
+  echo "  OK: com.xiaomi.mis restored"
+
+  # Grupo 1 providers
+  if pm path com.miui.securitycenter >/dev/null 2>&1; then
+    for cmp in $G1_SECCENTER_CMPS; do
+      [ -n "$cmp" ] || continue
+      pm enable "$cmp" >/dev/null 2>&1 || true
+    done
+    echo "  OK: 7 SecurityCenter ad/cloud providers re-enabled"
+  fi
+
+  # Grupo 2A en orden inverso: primero guardprovider, luego servicios antivirus de SecurityCenter
+  if pm path com.miui.guardprovider >/dev/null 2>&1; then
+    pm enable com.miui.guardprovider >/dev/null 2>&1 || true
+    echo "  OK: com.miui.guardprovider re-enabled"
+  fi
+  if pm path com.miui.securitycenter >/dev/null 2>&1; then
+    for cmp in $AV_SECCENTER_CMPS; do
+      [ -n "$cmp" ] || continue
+      pm enable "$cmp" >/dev/null 2>&1 || true
+    done
+    echo "  OK: SecurityCenter antivirus services re-enabled"
+  fi
+
+  # Grupo 2B en orden inverso: primero xmsf + receivers, luego xmsfkeeper
+  if pm path com.xiaomi.xmsf >/dev/null 2>&1; then
+    pm enable com.xiaomi.xmsf >/dev/null 2>&1 || true
+    echo "  OK: com.xiaomi.xmsf re-enabled"
+  fi
+  if pm path com.miui.securitycenter >/dev/null 2>&1; then
+    for cmp in $XMSF_SECCENTER_CMPS; do
+      [ -n "$cmp" ] || continue
+      pm enable "$cmp" >/dev/null 2>&1 || true
+    done
+    echo "  OK: SecurityCenter push receivers re-enabled"
+  fi
+  if pm path com.xiaomi.xmsfkeeper >/dev/null 2>&1; then
+    pm enable com.xiaomi.xmsfkeeper >/dev/null 2>&1 || true
+    echo "  OK: com.xiaomi.xmsfkeeper re-enabled"
+  fi
+  echo "EXTRA_REVERT_OK=1"
+}
+
+if [ "$ONLY_EXTRA_G1" = "1" ]; then
+  apply_extra_g1
+  exit 0
+fi
+if [ "$ONLY_EXTRA_AV" = "1" ]; then
+  apply_extra_av
+  exit 0
+fi
+if [ "$ONLY_EXTRA_XMSF" = "1" ]; then
+  apply_extra_xmsf
+  exit 0
+fi
+if [ "$ONLY_EXTRA_ALL" = "1" ]; then
+  apply_extra_g1
+  apply_extra_av
+  apply_extra_xmsf
+  exit 0
+fi
+if [ "$ONLY_REVERT_EXTRA" = "1" ]; then
+  revert_extra_all
+  exit 0
+fi
+
 if [ "$ONLY_ART" = "0" ]; then
   msg "=== 1. REVOCACIONES PREVIAS, PRIVACIDAD GLOBAL Y BLOQUEO OTA ===" \
       "=== 1. PRIVACY REVOCATIONS, GLOBAL TELEMETRY & OTA BLOCKING ==="
@@ -572,6 +830,20 @@ if ($OnlyFixRustLauncherPoco) {
 } elseif ($OnlyRemoveMiuiInstaller) {
     Write-Host (T "Listo. Instalador duplicado de Xiaomi (com.miui.global.packageinstaller) verificado/eliminado; NewUI Package Installer V3 permanece activo." "Done. Duplicate Xiaomi installer (com.miui.global.packageinstaller) verified/removed; NewUI Package Installer V3 remains active.") -ForegroundColor Green
     Write-Host (T "Si necesitas restaurarlo despues: adb shell cmd package install-existing com.miui.global.packageinstaller (o usa la opcion 7 del menu)." "To restore it later: adb shell cmd package install-existing com.miui.global.packageinstaller (or use menu option 7).") -ForegroundColor Gray
+} elseif ($OnlyExtraCleanGroup1) {
+    Write-Host (T "Listo. Grupo 1 aplicado con persistencia automatica (/data/adb/service.d/hos4_extra_clean_persist.sh). Reinicia cuando quieras para comprobarlo." "Done. Group 1 applied with automatic reboot persistence (/data/adb/service.d/hos4_extra_clean_persist.sh). Reboot anytime to verify.") -ForegroundColor Green
+    Write-Host (T "Reversible al 100% con opcion E -> 6 del menu (o -OnlyRevertExtraClean)." "100% reversible via menu option E -> 6 (or -OnlyRevertExtraClean).") -ForegroundColor Gray
+} elseif ($OnlyExtraCleanAntivirus) {
+    Write-Host (T "Listo. Pareja Antivirus (GuardService + GuardProvider) desactivada de forma persistente sin bucles de reintento." "Done. Antivirus pair (GuardService + GuardProvider) persistently disabled with zero retry loops.") -ForegroundColor Green
+    Write-Host (T "Reversible al 100% con opcion E -> 6 del menu (o -OnlyRevertExtraClean)." "100% reversible via menu option E -> 6 (or -OnlyRevertExtraClean).") -ForegroundColor Gray
+} elseif ($OnlyExtraCleanXmsf) {
+    Write-Host (T "Listo. Pareja Mi Push (XMSFKeeper -> XMSF + receivers) desactivada de forma persistente. Google FCM sigue intacto." "Done. Mi Push pair (XMSFKeeper -> XMSF + receivers) persistently disabled. Google FCM remains intact.") -ForegroundColor Green
+    Write-Host (T "Reversible al 100% con opcion E -> 6 del menu (o -OnlyRevertExtraClean)." "100% reversible via menu option E -> 6 (or -OnlyRevertExtraClean).") -ForegroundColor Gray
+} elseif ($OnlyExtraCleanAll) {
+    Write-Host (T "Listo. Limpieza Extra completa (Grupo 1 + 2A + 2B) aplicada con persistencia en reinicios." "Done. Full Extra Clean (Group 1 + 2A + 2B) applied with reboot persistence.") -ForegroundColor Green
+    Write-Host (T "Reversible al 100% con opcion E -> 6 del menu (o -OnlyRevertExtraClean). Reinicia para consolidar todo." "100% reversible via menu option E -> 6 (or -OnlyRevertExtraClean). Reboot to finalize.") -ForegroundColor Gray
+} elseif ($OnlyRevertExtraClean) {
+    Write-Host (T "Listo. Toda la Limpieza Extra revertida en orden inverso seguro. Reinicia el equipo para restaurar los daemons stock." "Done. All Extra Clean changes reverted in safe reverse order. Reboot the device to restore stock daemons.") -ForegroundColor Green
 } elseif ($OnlyArtCompile) {
     Write-Host (T "Listo. Compilacion ART speed completada (no se modificaron ni desinstalaron apps; no requiere reinicio)." "Done. ART speed compilation completed (no apps were modified or uninstalled; no reboot required).") -ForegroundColor Green
 } else {

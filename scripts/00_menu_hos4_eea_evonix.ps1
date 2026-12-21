@@ -178,7 +178,12 @@ function Invoke-Script01 {
         [switch]$OnlySwitchXiaomiTelephonyGlobal,
         [switch]$OnlyRemoveGetApps,
         [switch]$OnlyEnableAdbUsbSecurity,
-        [switch]$OnlyRemoveMiuiInstaller
+        [switch]$OnlyRemoveMiuiInstaller,
+        [switch]$OnlyExtraCleanGroup1,
+        [switch]$OnlyExtraCleanAntivirus,
+        [switch]$OnlyExtraCleanXmsf,
+        [switch]$OnlyExtraCleanAll,
+        [switch]$OnlyRevertExtraClean
     )
     if (-not (Test-Path $script:Script01)) {
         Write-Host (T "ERROR: No se encontro el script: $($script:Script01)" "ERROR: Script not found: $($script:Script01)") -ForegroundColor Red
@@ -198,6 +203,11 @@ function Invoke-Script01 {
     if ($OnlyRemoveGetApps)                 { $params["OnlyRemoveGetApps"] = $true }
     if ($OnlyEnableAdbUsbSecurity)          { $params["OnlyEnableAdbUsbSecurity"] = $true }
     if ($OnlyRemoveMiuiInstaller)           { $params["OnlyRemoveMiuiInstaller"] = $true }
+    if ($OnlyExtraCleanGroup1)              { $params["OnlyExtraCleanGroup1"] = $true }
+    if ($OnlyExtraCleanAntivirus)           { $params["OnlyExtraCleanAntivirus"] = $true }
+    if ($OnlyExtraCleanXmsf)                { $params["OnlyExtraCleanXmsf"] = $true }
+    if ($OnlyExtraCleanAll)                 { $params["OnlyExtraCleanAll"] = $true }
+    if ($OnlyRevertExtraClean)              { $params["OnlyRevertExtraClean"] = $true }
 
     Write-Host ""
     & $script:Script01 @params
@@ -238,6 +248,9 @@ if [ "$DIAG_LANG" = "en" ]; then
   echo "misight      : persist.sys.misight.detectswtich=$(getprop persist.sys.misight.detectswtich) | ue_mode=$(getprop persist.sys.misight.ue_mode) | service=$(getprop init.svc.misight)"
   echo "5G Saver     : power_center_5g_save_mode=$(settings get system power_center_5g_save_mode)"
   echo "PAI Guard    : $(if [ -x /data/adb/service.d/block_pai_hos4.sh ]; then echo ACTIVE; else echo NO; fi) | PAI_installed=$(if pm path android.autoinstalls.config.Xiaomi.model >/dev/null 2>&1; then echo YES; else echo NO; fi)"
+  echo "Extra Guard  : $(if [ -x /data/adb/service.d/hos4_extra_clean_persist.sh ]; then echo ACTIVE; else echo NO; fi) | connsys_dump=$(getprop persist.vendor.connsys.coredump.mode) | ads=$(settings get global personalized_ad_enabled) | upload_apk=$(settings get global upload_apk_enable)"
+  echo "Log Daemons  : bt=$(getprop init.svc.bt_dump) | wifi=$(getprop init.svc.wifi_dump) | emd=$(getprop init.svc.emdlogger) | chg=$(getprop init.svc.charge_logger)"
+  echo "Extra Pkgs   : mis=$(if pm path com.xiaomi.mis >/dev/null 2>&1; then echo INSTALLED; else echo REMOVED; fi) | guard=$(if pm list packages -d | grep -q "^package:com.miui.guardprovider$"; then echo DISABLED; else echo ENABLED; fi) | keeper=$(if pm list packages -d | grep -q "^package:com.xiaomi.xmsfkeeper$"; then echo DISABLED; else echo ENABLED; fi) | xmsf=$(if pm list packages -d | grep -q "^package:com.xiaomi.xmsf$"; then echo DISABLED; else echo ENABLED; fi)"
   echo "I/O & Net    : io(${ud_dev})=$(cat /sys/block/${ud_dev}/queue/scheduler 2>/dev/null) | boot(sda)=$(cat /sys/block/sda/queue/scheduler 2>/dev/null) | tcp=$(cat /proc/sys/net/ipv4/tcp_congestion_control 2>/dev/null)"
   echo "ExtRAM(extm) : persist.miui.extm.enable=$(getprop persist.miui.extm.enable)"
   echo "USB/ADB Sec  : adbinstall=$(getprop persist.security.adbinstall) | adbinput=$(getprop persist.security.adbinput) | sec_install=$(settings get secure security_adb_install_enable 2>/dev/null)"
@@ -277,6 +290,9 @@ else
   echo "misight      : persist.sys.misight.detectswtich=$(getprop persist.sys.misight.detectswtich) | ue_mode=$(getprop persist.sys.misight.ue_mode) | servicio=$(getprop init.svc.misight)"
   echo "Ahorro 5G    : power_center_5g_save_mode=$(settings get system power_center_5g_save_mode)"
   echo "Bloqueo PAI  : $(if [ -x /data/adb/service.d/block_pai_hos4.sh ]; then echo ACTIVO; else echo NO; fi) | PAI_installed=$(if pm path android.autoinstalls.config.Xiaomi.model >/dev/null 2>&1; then echo SI; else echo NO; fi)"
+  echo "Guard Extra  : $(if [ -x /data/adb/service.d/hos4_extra_clean_persist.sh ]; then echo ACTIVO; else echo NO; fi) | connsys_dump=$(getprop persist.vendor.connsys.coredump.mode) | ads=$(settings get global personalized_ad_enabled) | upload_apk=$(settings get global upload_apk_enable)"
+  echo "Daemons Logs : bt=$(getprop init.svc.bt_dump) | wifi=$(getprop init.svc.wifi_dump) | emd=$(getprop init.svc.emdlogger) | chg=$(getprop init.svc.charge_logger)"
+  echo "Paq. Extra   : mis=$(if pm path com.xiaomi.mis >/dev/null 2>&1; then echo INSTALADO; else echo ELIMINADO; fi) | guard=$(if pm list packages -d | grep -q "^package:com.miui.guardprovider$"; then echo DESHABILITADO; else echo HABILITADO; fi) | keeper=$(if pm list packages -d | grep -q "^package:com.xiaomi.xmsfkeeper$"; then echo DESHABILITADO; else echo HABILITADO; fi) | xmsf=$(if pm list packages -d | grep -q "^package:com.xiaomi.xmsf$"; then echo DESHABILITADO; else echo HABILITADO; fi)"
   echo "I/O y Red    : io(${ud_dev})=$(cat /sys/block/${ud_dev}/queue/scheduler 2>/dev/null) | boot(sda)=$(cat /sys/block/sda/queue/scheduler 2>/dev/null) | tcp=$(cat /proc/sys/net/ipv4/tcp_congestion_control 2>/dev/null)"
   echo "ExtRAM(extm) : persist.miui.extm.enable=$(getprop persist.miui.extm.enable)"
   echo "USB/ADB Sec  : adbinstall=$(getprop persist.security.adbinstall) | adbinput=$(getprop persist.security.adbinput) | sec_install=$(settings get secure security_adb_install_enable 2>/dev/null)"
@@ -311,6 +327,131 @@ fi
 '@
     $diagScript = $diagHeader + $diagBody + "`n'`n"
     $diagScript -replace "`r", "" | & adb @adbArgs shell sh
+}
+
+function Show-ExtraCleanDescription {
+    $st = Get-DeviceStatus
+    Show-Header -Status $st
+    Write-Host ""
+    Write-Host (T " === DESCRIPCION DETALLADA: LIMPIEZA EXTRA AVANZADA (0 BUCLES) ===" " === DETAILED DESCRIPTION: ADVANCED EXTRA CLEAN (0 RETRY LOOPS) ===") -ForegroundColor Cyan
+    Write-Host ""
+    Write-Host (T " [GRUPO 1] 100% seguro, 0 drenaje (RECOMENDADO):" " [GROUP 1] 100% safe, 0 drain (RECOMMENDED):") -ForegroundColor Green
+    Write-Host (T "  - Flags de sistema: personalized_ad_enabled=0 y upload_apk_enable=0" "  - System flags: personalized_ad_enabled=0 and upload_apk_enable=0")
+    Write-Host (T "    (apaga anuncios personalizados y subida de APKs a la nube de Xiaomi)." "    (disables personalized ads and APK metadata uploads to Xiaomi cloud).") -ForegroundColor DarkGray
+    Write-Host (T "  - com.xiaomi.mis: servicio residual de Continuity/AICR con ChargerReceiver." "  - com.xiaomi.mis: leftover Continuity/AICR service with ChargerReceiver.")
+    Write-Host (T "    (evita que se despierte al enchufar buscando mi_connect/aicr ya quitados)." "    (prevents waking on plug-in searching for already-removed mi_connect/aicr).") -ForegroundColor DarkGray
+    Write-Host (T "  - 4 daemons de logs/volcados: persist.vendor.connsys.coredump.mode=0" "  - 4 log/dump daemons: persist.vendor.connsys.coredump.mode=0")
+    Write-Host (T "    + stop bt_dump, wifi_dump, emdlogger y charge_logger (oneshot wakelock)." "    + stop bt_dump, wifi_dump, emdlogger and charge_logger (oneshot wakelock).") -ForegroundColor DarkGray
+    Write-Host (T "  - 7 providers de ads/analitica/cloud backup en SecurityCenter:" "  - 7 ad/analytics/cloud-backup providers inside SecurityCenter:")
+    Write-Host (T "    Facebook Ads, Yandex Ads, AppMetrica, Xiaomi Ad SDK, SystemAd," "    Facebook Ads, Yandex Ads, AppMetrica, Xiaomi Ad SDK, SystemAd,") -ForegroundColor DarkGray
+    Write-Host (T "    MonthReport y SettingsCloudBackupService. (Cero UI tocada)." "    MonthReport and SettingsCloudBackupService. (Zero UI touched).") -ForegroundColor DarkGray
+    Write-Host ""
+    Write-Host (T " [GRUPO 2A] Pareja Antivirus Xiaomi (apagados en conjunto = 0 bucles):" " [GROUP 2A] Xiaomi Antivirus Pair (disabled together = 0 retry loops):") -ForegroundColor Yellow
+    Write-Host (T "  - Desactiva SecurityCenter GuardService, DialogService y UpdaterReceiver" "  - Disables SecurityCenter GuardService, DialogService & UpdaterReceiver")
+    Write-Host (T "    PRIMERO, y luego deshabilita com.miui.guardprovider + upload_apk_enable=0." "    FIRST, then disables com.miui.guardprovider + upload_apk_enable=0.") -ForegroundColor DarkGray
+    Write-Host (T "  - Pierdes: escaneo antivirus al instalar APKs. Conservas: permisos, bateria," "  - You lose: APK antivirus scanning. You keep: permissions, battery,") -ForegroundColor DarkGray
+    Write-Host (T "    Game Turbo, Barra lateral e Hyper Island." "    Game Turbo, Sidebar & Hyper Island.") -ForegroundColor DarkGray
+    Write-Host ""
+    Write-Host (T " [GRUPO 2B] Pareja Mi Push (orden estricto anti-drenaje):" " [GROUP 2B] Mi Push Pair (strict anti-drain order):") -ForegroundColor Yellow
+    Write-Host (T "  - Deshabilita PRIMERO com.xiaomi.xmsfkeeper (PERSISTENT, ~121 MB) para que" "  - Disables com.xiaomi.xmsfkeeper FIRST (PERSISTENT, ~121 MB) so it never")
+    Write-Host (T "    no entre en bucle reviviendo XMSF; luego com.xiaomi.xmsf + receivers." "    loops trying to respawn XMSF; then com.xiaomi.xmsf + receivers.") -ForegroundColor DarkGray
+    Write-Host (T "  - Pierdes: notificaciones Mi Push de apps Xiaomi. Conservas: WhatsApp," "  - You lose: Xiaomi Mi Push notifications. You keep: WhatsApp,") -ForegroundColor DarkGray
+    Write-Host (T "    Telegram, Gmail y todas las apps Google (usan Google FCM)." "    Telegram, Gmail & all Google/Play Store apps (Google FCM).") -ForegroundColor DarkGray
+    Write-Host ""
+    Write-Host (T " [PERSISTENCIA EN REINICIOS]:" " [REBOOT PERSISTENCE]:") -ForegroundColor Cyan
+    Write-Host (T "  - Paquetes y sub-componentes (MIS, GuardProvider, XMSF, SecurityCenter):" "  - Packages & sub-components (MIS, GuardProvider, XMSF, SecurityCenter):")
+    Write-Host (T "    son NATIVAMENTE persistentes en Android tras reiniciar." "    are NATIVELY persistent across reboots in Android.") -ForegroundColor DarkGray
+    Write-Host (T "  - Daemons y flags globales (bt_dump, wifi_dump, emdlogger, charge_logger," "  - Daemons & global flags (bt_dump, wifi_dump, emdlogger, charge_logger,")
+    Write-Host (T "    personalized_ad_enabled, upload_apk_enable): se mantienen persistentes via" "    personalized_ad_enabled, upload_apk_enable): kept persistent via") -ForegroundColor DarkGray
+    Write-Host (T "    /data/adb/service.d/hos4_extra_clean_persist.sh (0 montajes, SUSFS-safe)." "    /data/adb/service.d/hos4_extra_clean_persist.sh (0 mounts, SUSFS-safe).") -ForegroundColor DarkGray
+    Write-Host ""
+    Write-Host (T " [NO SE TOCAN INTENCIONALMENTE (evita drenaje/errores)]:" " [INTENTIONALLY UNTOUCHED (avoids drain/errors)]:") -ForegroundColor Magenta
+    Write-Host (T "  - lbs_dbg_ext (socket GPS), com.xiaomi.ugd (stub GPU sin codigo)," "  - lbs_dbg_ext (GPS socket), com.xiaomi.ugd (codeless GPU stub),") -ForegroundColor DarkGray
+    Write-Host (T "    com.miui.powerinsight (lo enlaza system_server), com.xiaomi.account" "    com.miui.powerinsight (bound by system_server), com.xiaomi.account") -ForegroundColor DarkGray
+    Write-Host (T "    (0 MB sin sesion), com.xiaomi.finddevice (bootloop) y BeautyService." "    (0 MB signed out), com.xiaomi.finddevice (bootloop) & BeautyService.") -ForegroundColor DarkGray
+    Write-Host ""
+    Write-Host (T " [DESHACER]: Opcion E -> 6 restaura TODO en orden inverso seguro." " [UNDO]: Option E -> 6 restores EVERYTHING in safe reverse order.") -ForegroundColor Green
+    Write-Host "------------------------------------------------------------------------" -ForegroundColor DarkGray
+}
+
+function Show-ExtraCleanSubmenu {
+    while ($true) {
+        $st = Get-DeviceStatus
+        Show-Header -Status $st
+        Write-Host ""
+        Write-Host (T " [SUBMENU: LIMPIEZA EXTRA AVANZADA - GRUPO 1 Y GRUPO 2]" " [SUBMENU: ADVANCED EXTRA CLEAN - GROUP 1 & GROUP 2]") -ForegroundColor Yellow
+        Write-Host (T "  1) Ver descripcion detallada (que hace, persistencia y que se conserva)" "  1) View detailed description (what it does, persistence & what is kept)")
+        Write-Host (T "  2) Aplicar Grupo 1 (Recomendado: ads/APK flags, MIS, 4 daemons, 7 providers)" "  2) Apply Group 1 (Recommended: ads/APK flags, MIS, 4 daemons, 7 providers)")
+        Write-Host (T "  3) Aplicar Grupo 2A - Pareja Antivirus (GuardService + GuardProvider)" "  3) Apply Group 2A - Antivirus Pair (GuardService + GuardProvider)")
+        Write-Host (T "  4) Aplicar Grupo 2B - Pareja Mi Push (XMSFKeeper -> XMSF; FCM intacto)" "  4) Apply Group 2B - Mi Push Pair (XMSFKeeper -> XMSF; FCM intact)")
+        Write-Host (T "  5) Aplicar TODO (Grupo 1 + Grupo 2A + Grupo 2B)" "  5) Apply ALL (Group 1 + Group 2A + Group 2B)")
+        Write-Host (T "  6) Deshacer / Revertir TODA la limpieza extra (orden inverso seguro)" "  6) Undo / Revert ALL extra clean changes (safe reverse order)")
+        Write-Host (T "  0) Volver al menu principal" "  0) Return to main menu")
+        Write-Host ""
+        Write-Host "------------------------------------------------------------------------" -ForegroundColor DarkGray
+        $sub = Read-MenuInput (T "Selecciona una opcion" "Select an option")
+        if ($null -eq $sub) { return }
+
+        $subReturnMsg = T "Presiona ENTER para volver al submenu de limpieza extra" "Press ENTER to return to the extra clean submenu"
+        $cancelSubMsg = T "Operacion cancelada." "Operation cancelled."
+
+        switch ($sub) {
+            "1" {
+                Show-ExtraCleanDescription
+                Pause-Return $subReturnMsg
+            }
+            "2" {
+                Write-Host ""
+                if (Confirm-Action (T "Aplicar Grupo 1 (persistente en reinicios, 0 bucles)? (S/N)" "Apply Group 1 (persistent across reboots, 0 retry loops)? (Y/N)")) {
+                    Invoke-Script01 -OnlyExtraCleanGroup1
+                } else {
+                    Write-Host $cancelSubMsg -ForegroundColor Gray
+                }
+                Pause-Return $subReturnMsg
+            }
+            "3" {
+                Write-Host ""
+                if (Confirm-Action (T "Desactivar Pareja Antivirus (GuardService + GuardProvider)? (S/N)" "Disable Antivirus Pair (GuardService + GuardProvider)? (Y/N)")) {
+                    Invoke-Script01 -OnlyExtraCleanAntivirus
+                } else {
+                    Write-Host $cancelSubMsg -ForegroundColor Gray
+                }
+                Pause-Return $subReturnMsg
+            }
+            "4" {
+                Write-Host ""
+                if (Confirm-Action (T "Desactivar Pareja Mi Push (XMSFKeeper -> XMSF; FCM intacto)? (S/N)" "Disable Mi Push Pair (XMSFKeeper -> XMSF; FCM intact)? (Y/N)")) {
+                    Invoke-Script01 -OnlyExtraCleanXmsf
+                } else {
+                    Write-Host $cancelSubMsg -ForegroundColor Gray
+                }
+                Pause-Return $subReturnMsg
+            }
+            "5" {
+                Write-Host ""
+                if (Confirm-Action (T "Aplicar TODO (Grupo 1 + 2A + 2B, persistente y reversible)? (S/N)" "Apply ALL (Group 1 + 2A + 2B, persistent & reversible)? (Y/N)")) {
+                    Invoke-Script01 -OnlyExtraCleanAll
+                } else {
+                    Write-Host $cancelSubMsg -ForegroundColor Gray
+                }
+                Pause-Return $subReturnMsg
+            }
+            "6" {
+                Write-Host ""
+                if (Confirm-Action (T "Revertir TODA la limpieza extra y quitar el guardian de service.d? (S/N)" "Revert ALL extra clean changes and remove the service.d guard? (Y/N)")) {
+                    Invoke-Script01 -OnlyRevertExtraClean
+                } else {
+                    Write-Host $cancelSubMsg -ForegroundColor Gray
+                }
+                Pause-Return $subReturnMsg
+            }
+            "0" { return }
+            default {
+                Write-Host (T "Opcion no valida." "Invalid option.") -ForegroundColor Yellow
+                Start-Sleep -Milliseconds 900
+            }
+        }
+    }
 }
 
 function Show-RestoreSubmenu {
@@ -494,6 +635,8 @@ while ($true) {
     Write-Host (T "     (Restaura MiuiContacts/InCallUI/Messages de /product sin modulo KSU)" "     (Restores stock /product MiuiContacts/InCallUI/Messages without a KSU module)") -ForegroundColor DarkGray
     Write-Host (T "  G) Eliminar solo GetApps (com.xiaomi.mipicks) tras actualizar apps del sistema" "  G) Remove GetApps only (com.xiaomi.mipicks) after updating system apps")
     Write-Host (T "     (NO desinstala ninguna otra app; reversible con opcion 7)" "     (Uninstalls NOTHING else; reversible via option 7)") -ForegroundColor DarkGray
+    Write-Host (T "  E) Limpieza extra avanzada (Grupo 1 y Grupo 2: ads, daemons, MIS, AV, XMSF)" "  E) Advanced extra clean (Group 1 & Group 2: ads, daemons, MIS, AV, XMSF)")
+    Write-Host (T "     (Submenu con descripcion detallada, persistencia en reinicios y deshacer)" "     (Submenu with detailed description, reboot persistence & undo option)") -ForegroundColor DarkGray
     Write-Host ""
     Write-Host (T " [PASO 2: POST-MODULOS KSU Y COMPILACION ART SPEED FINAL]" " [STEP 2: POST-KSU MODULES & FINAL ART SPEED COMPILATION]") -ForegroundColor Cyan
     Write-Host (T "  4) Arreglar HyperOS 4 Rust Launcher Mod para POCO (hyperos_rust_launcher_mod)" "  4) Fix HyperOS 4 Rust Launcher Mod for POCO (hyperos_rust_launcher_mod)")
@@ -626,6 +769,9 @@ while ($true) {
             }
             Pause-Return
         }
+        "E" {
+            Show-ExtraCleanSubmenu
+        }
         "U" {
             Write-Host ""
             Write-Host (T "Esta opcion activara por root:" "This option will enable via root:") -ForegroundColor Yellow
@@ -666,7 +812,7 @@ while ($true) {
         }
         default {
             Write-Host ""
-            Write-Host (T "Opcion no valida. Elige una opcion del menu (0-9, T, G, U, P, D, R o L)." "Invalid option. Choose a menu option (0-9, T, G, U, P, D, R, or L).") -ForegroundColor Yellow
+            Write-Host (T "Opcion no valida. Elige una opcion del menu (0-9, T, G, E, U, P, D, R o L)." "Invalid option. Choose a menu option (0-9, T, G, E, U, P, D, R, or L).") -ForegroundColor Yellow
             Pause-Return
         }
     }

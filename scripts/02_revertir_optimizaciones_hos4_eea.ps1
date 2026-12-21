@@ -44,11 +44,17 @@ start misight 2>/dev/null || true
 settings put global send_action_app_error 1
 settings delete system power_center_5g_save_mode
 rm -f /data/adb/service.d/block_pai_hos4.sh 2>/dev/null || true
+if [ -f /data/adb/service.d/hos4_extra_clean_persist.sh ]; then
+  rm -f /data/adb/service.d/hos4_extra_clean_persist.sh 2>/dev/null || true
+  setprop persist.vendor.connsys.coredump.mode 1
+  settings put global personalized_ad_enabled 2
+  settings put global upload_apk_enable 1
+fi
 
 if [ "$SCRIPT_LANG" = "en" ]; then
-  echo "System, 5G, and PAI guard settings restored to stock."
+  echo "System, 5G, PAI guard, and Extra Clean persistence guard settings restored to stock."
 else
-  echo "Ajustes de sistema, 5G y guardian PAI restaurados a stock."
+  echo "Ajustes de sistema, 5G, guardian PAI y guardian de Limpieza Extra restaurados a stock."
 fi
 '@
 
@@ -61,5 +67,6 @@ if ($LASTEXITCODE -ne 0) {
 
 Write-Host (T "Listo. Reinicia el equipo para aplicar los valores stock." "Done. Reboot the device to apply stock values.") -ForegroundColor Green
 Write-Host (T "Para restaurar apps de sistema: adb shell cmd package install-existing <paquete>" "To restore system apps: adb shell cmd package install-existing <package>") -ForegroundColor Gray
+Write-Host (T "Para revertir tambien la Limpieza Extra (MIS, Antivirus, XMSF y providers de SecurityCenter): usa opcion E -> 6 del menu (o -OnlyRevertExtraClean)." "To also revert Extra Clean (MIS, Antivirus, XMSF & SecurityCenter providers): use menu option E -> 6 (or -OnlyRevertExtraClean).") -ForegroundColor Gray
 Write-Host (T "Para apps Xiaomi/Google de /product/data-app/ (Brujula, Escaner, Google News, etc.), consulta la seccion 5.1 de la guia." "For Xiaomi/Google apps in /product/data-app/ (Compass, Scanner, Google News, etc.), see Section 5.1 of the guide.") -ForegroundColor Gray
 Write-Host (T 'Para restablecer ART de una app: adb shell "su -c ''cmd package compile --reset <paquete>''"' 'To reset ART compilation for an app: adb shell "su -c ''cmd package compile --reset <package>''"') -ForegroundColor Gray

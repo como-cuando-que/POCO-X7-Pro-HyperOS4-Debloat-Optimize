@@ -116,6 +116,13 @@ Script CLI subyacente: **[01_limpieza_y_optimizacion_hos4_eea_evonix.ps1](script
 # 2E. Opcional (solo si usas NewUI Package Installer V3): eliminar instalador duplicado de Xiaomi:
 .\scripts\01_limpieza_y_optimizacion_hos4_eea_evonix.ps1 -OnlyRemoveMiuiInstaller
 
+# 2F. Opcional (Limpieza Extra Avanzada - Grupo 1 y Grupo 2, persistente y reversible):
+.\scripts\01_limpieza_y_optimizacion_hos4_eea_evonix.ps1 -OnlyExtraCleanGroup1
+.\scripts\01_limpieza_y_optimizacion_hos4_eea_evonix.ps1 -OnlyExtraCleanAntivirus
+.\scripts\01_limpieza_y_optimizacion_hos4_eea_evonix.ps1 -OnlyExtraCleanXmsf
+.\scripts\01_limpieza_y_optimizacion_hos4_eea_evonix.ps1 -OnlyExtraCleanAll
+.\scripts\01_limpieza_y_optimizacion_hos4_eea_evonix.ps1 -OnlyRevertExtraClean
+
 # 3. Paso 8 (al final, tras instalar todos tus módulos y apps personales — NO desinstala nada):
 .\scripts\01_limpieza_y_optimizacion_hos4_eea_evonix.ps1 -OnlyArtCompile -CompileUserApps
 
@@ -130,9 +137,24 @@ Script CLI subyacente: **[01_limpieza_y_optimizacion_hos4_eea_evonix.ps1](script
 #   -OnlyRemoveGetApps               Elimina únicamente GetApps (com.xiaomi.mipicks) sin desinstalar nada más (opción G del menú)
 #   -OnlyEnableAdbUsbSecurity        Activa por root Instalar vía USB + Depuración USB Ajustes de seguridad (opción U del menú)
 #   -OnlyRemoveMiuiInstaller         Elimina com.miui.global.packageinstaller tras confirmar NewUI Package Installer V3 activo (opción P)
+#   -OnlyExtraCleanGroup1            Grupo 1 persistente: flags ads/APK, MIS, 4 daemons logs y 7 providers de SecurityCenter (opción E -> 2)
+#   -OnlyExtraCleanAntivirus         Grupo 2A: apaga en pareja GuardService/DialogService/UpdaterReceiver + GuardProvider (opción E -> 3)
+#   -OnlyExtraCleanXmsf              Grupo 2B: apaga en orden XMSFKeeper -> XMSF + receivers push; Google FCM intacto (opción E -> 4)
+#   -OnlyExtraCleanAll               Aplica Grupo 1 + Grupo 2A + Grupo 2B con persistencia en reinicios (opción E -> 5)
+#   -OnlyRevertExtraClean            Deshace TODA la Limpieza Extra en orden inverso seguro y quita service.d guard (opción E -> 6)
 #   -Lang <es|en>                    Idioma de salida en consola (es por defecto, en para ingles; disponible en scripts 00, 01 y 02)
 #   -Serial <id>                     Especifica el dispositivo ADB si tienes más de uno conectado
 ```
+
+#### 1.1.1. Limpieza Extra Avanzada — Opción `E` (Grupo 1 y Grupo 2, persistente y reversible)
+
+Disponible en `HyperOS4_Menu.bat` como **opción `E` del Paso 1** (incluye submenú con **descripción detallada en `E -> 1`** y **reversión total en `E -> 6`**):
+
+* **Grupo 1 (`-OnlyExtraCleanGroup1`, recomendado, 0 bucles):** fija `personalized_ad_enabled=0` y `upload_apk_enable=0`; retira `com.xiaomi.mis` (servicio residual de Continuity/AICR con `ChargerReceiver`); detiene `bt_dump`, `wifi_dump` (vía `persist.vendor.connsys.coredump.mode=0`), `emdlogger` y `charge_logger`; y deshabilita los **7 providers de anuncios/analítica/cloud backup** embebidos en `com.miui.securitycenter` (`AudienceNetworkContentProvider`, `MobileAdsInitializeProvider`, `PreloadInfoContentProvider`, `SdkInitProvider`, `.SystemAdContentProvider`, `MonthReportProvider` y `.cloudbackup.SettingsCloudBackupService`). **Cero `.activity.*` tocadas** (conserva Barra lateral, Game Turbo, permisos y batería).
+* **Grupo 2A (`-OnlyExtraCleanAntivirus`, pareja Antivirus sin bucles):** fija `upload_apk_enable=0`, desactiva primero `GuardService`, `DialogService` y `UpdaterReceiver` en `SecurityCenter`, y luego deshabilita `com.miui.guardprovider` (`pm disable-user --user 0`).
+* **Grupo 2B (`-OnlyExtraCleanXmsf`, pareja Mi Push anti-drenaje):** deshabilita **primero** `com.xiaomi.xmsfkeeper` (`PERSISTENT`, ~121 MB) para que no entre en bucle reviviendo XMSF, luego `com.xiaomi.xmsf` y los receivers push de `SecurityCenter` (`PingReceiver`, `SecFirebaseMessagingService`). **Google FCM (WhatsApp, Telegram, Gmail, Play Store) sigue intacto.**
+* **Persistencia en reinicios:** los paquetes y sub-componentes son nativamente persistentes en Android; los daemons y flags globales se mantienen persistentes mediante el guardián ligero `/data/adb/service.d/hos4_extra_clean_persist.sh` (**0 montajes en `/proc/mounts`, compatible con SUSFS**).
+* **Elementos que NO se tocan intencionalmente:** `lbs_dbg_ext` (socket GPS), `com.xiaomi.ugd` (stub GPU sin código), `com.miui.powerinsight` (enlazado por `system_server`), `com.xiaomi.account` (0 MB sin sesión), `com.xiaomi.finddevice` (bootloop) y `BeautyService` (motor de Barra lateral/Game Turbo).
 
 ### 1.1. Revocaciones previas, telemetría global y bloqueo OTA (`9` ajustes)
 
